@@ -509,6 +509,45 @@
       dialog::backdrop {
         background: rgba(2, 6, 23, 0.72);
       }
+
+      .match-panel {
+        margin-top: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: var(--panel-2);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .mismatch-alert {
+        border: 1px solid rgba(239, 68, 68, 0.6);
+        background: rgba(239, 68, 68, 0.12);
+        color: #fecaca;
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .cand-card {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .cand-card.matched {
+        border-color: rgba(34, 197, 94, 0.55);
+        background: rgba(34, 197, 94, 0.08);
+      }
+
+      .sugg-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
     </style>
   </head>
   <body>
@@ -1504,7 +1543,247 @@
       libLangFilter.addEventListener('change', () => loadMasterLibrary());
       libSearchBtn.addEventListener('click', () => loadMasterLibrary());
 
+      const activePageMatchPanels = new Map();
+
+      function badgeToneForMatchStatus(status) {
+        if (status === 'MATCHED') return 'ok';
+        if (status === 'PARTIAL') return 'warn';
+        return 'err';
+      }
+
+      async function confirmMatchDecision(docId, pageNumber, masterRecordId, decision) {
+        const res = await apiFetch(
+          `/documents/${docId}/pages/${pageNumber}/confirm-match`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ masterRecordId, decision }),
+          },
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Confirmation failed (${res.status})`);
+        }
+        await runSafeMatchForDocument(docId);
+      }
+
+      function renderPageMatchPanel(docId, p, panel) {
+        panel.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.flexWrap = 'wrap';
+        header.style.justifyContent = 'space-between';
+        header.style.alignItems = 'center';
+        header.style.gap = '6px';
+
+        const title = document.createElement('strong');
+        title.style.fontSize = '12px';
+        title.textContent = 'Safe Master Reference Match';
+
+        const badges = document.createElement('div');
+        badges.style.display = 'flex';
+        badges.style.flexWrap = 'wrap';
+        badges.style.gap = '6px';
+        badges.appendChild(createBadge(p.status, badgeToneForMatchStatus(p.status)));
+        for (const f of p.flags || []) {
+          badges.appendChild(createBadge(f, f === 'MANUALLY_CONFIRMED' ? 'ok' : f === 'NUMBER_MISMATCH' || f === 'OCR_UNRELIABLE' ? 'err' : 'warn'));
+        }
+        for (const bc of p.decodedBarcodes || []) {
+          badges.appendChild(createBadge(`BC:${bc.format}:${bc.text}`, 'ok'));
+        }
+        header.append(title, badges);
+        panel.appendChild(header);
+
+        if (p.numberMismatch) {
+          const alert = document.createElement('div');
+          alert.className = 'mismatch-alert';
+          alert.textContent =
+            `NUMBER_MISMATCH — Raw OCR reads [${(p.numberMismatch.ocrOnly || []).join(', ')}] vs Master [${(p.numberMismatch.masterOnly || []).join(', ')}]. Raw OCR is preserved untouched.`;
+          panel.appendChild(alert);
+        }
+
+        if (p.match) {
+          const m = p.match;
+          const card = document.createElement('div');
+          card.className = 'cand-card matched';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.alignItems = 'center';
+          top.style.gap = '8px';
+          top.style.flexWrap = 'wrap';
+
+          const label = document.createElement('strong');
+          label.textContent = `[${m.record.code}] (${m.record.type} · ${m.record.language}) — Score ${m.score}%`;
+
+          const rejectBtn = document.createElement('button');
+          rejectBtn.type = 'button';
+          rejectBtn.className = 'btn btn-danger';
+          rejectBtn.style.padding = '3px 8px';
+          rejectBtn.style.fontSize = '11px';
+          rejectBtn.textContent = 'Reject Match';
+          rejectBtn.addEventListener('click', () => {
+            rejectBtn.disabled = true;
+            confirmMatchDecision(docId, p.pageNumber, m.record.id, 'REJECTED').catch((e) => {
+              showStatus(e.message, true);
+              rejectBtn.disabled = false;
+            });
+          });
+          top.append(label, rejectBtn);
+
+          const masterPre = document.createElement('pre');
+          masterPre.className = 'page-text';
+          masterPre.style.minHeight = '48px';
+          masterPre.style.marginTop = '6px';
+          masterPre.textContent = m.record.verifiedText;
+
+          const ev = document.createElement('div');
+          ev.style.fontSize = '11px';
+          ev.style.color = 'var(--muted)';
+          ev.style.marginTop = '4px';
+          ev.textContent = `Evidence — anchors: ${(m.evidence?.anchorTokens || []).slice(0, 8).join(', ') || 'none'} | codes: ${(m.evidence?.matchedCodes || []).join(', ') || 'none'} | order: ${m.evidence?.orderCoherence ?? '-'}`;
+
+          card.append(top, masterPre, ev);
+          panel.appendChild(card);
+        } else if (p.status === 'PARTIAL' && p.candidates?.length) {
+          const hint = document.createElement('div');
+          hint.style.fontSize = '11px';
+          hint.style.color = 'var(--warn)';
+          hint.textContent = 'Partial match — review evidence and confirm only if this page matches one of the candidates:';
+          panel.appendChild(hint);
+
+          for (const cand of p.candidates) {
+            const card = document.createElement('div');
+            card.className = 'cand-card';
+
+            const top = document.createElement('div');
+            top.style.display = 'flex';
+            top.style.justifyContent = 'space-between';
+            top.style.alignItems = 'center';
+            top.style.gap = '8px';
+
+            const label = document.createElement('strong');
+            label.textContent = `[${cand.record.code}] (${cand.record.type}) — ${cand.score}%`;
+
+            const confirmBtn = document.createElement('button');
+            confirmBtn.type = 'button';
+            confirmBtn.className = 'btn btn-ok';
+            confirmBtn.style.padding = '3px 8px';
+            confirmBtn.style.fontSize = '11px';
+            confirmBtn.textContent = 'Confirm Match';
+            confirmBtn.addEventListener('click', () => {
+              confirmBtn.disabled = true;
+              confirmMatchDecision(docId, p.pageNumber, cand.record.id, 'CONFIRMED').catch((e) => {
+                showStatus(e.message, true);
+                confirmBtn.disabled = false;
+              });
+            });
+            top.append(label, confirmBtn);
+
+            const snippet = document.createElement('div');
+            snippet.style.fontSize = '11px';
+            snippet.style.marginTop = '4px';
+            snippet.textContent = cand.record.verifiedText.slice(0, 220);
+
+            const ev = document.createElement('div');
+            ev.style.fontSize = '11px';
+            ev.style.color = 'var(--muted)';
+            ev.style.marginTop = '3px';
+            ev.textContent = `Evidence anchors: ${(cand.evidence?.anchorTokens || []).slice(0, 6).join(', ') || 'none'} | order: ${cand.evidence?.orderCoherence ?? '-'}`;
+
+            card.append(top, snippet, ev);
+            panel.appendChild(card);
+          }
+        } else {
+          const none = document.createElement('div');
+          none.style.fontSize = '11px';
+          none.style.color = 'var(--muted)';
+          none.textContent = p.status === 'OCR_UNRELIABLE'
+            ? 'Abstained: OCR output reliability/legibility below safe matching floor.'
+            : 'No reliable Master letter/form match found (system safely abstained).';
+          panel.appendChild(none);
+        }
+
+        if (p.suggestedFields?.length) {
+          const suggTitle = document.createElement('div');
+          suggTitle.style.fontSize = '11px';
+          suggTitle.style.color = 'var(--muted)';
+          suggTitle.textContent = 'Suggested Fields (Original OCR → Master Vocabulary):';
+          const row = document.createElement('div');
+          row.className = 'sugg-row';
+          for (const s of p.suggestedFields) {
+            row.appendChild(
+              createBadge(`[${s.code}] "${s.originalText}" → ${s.suggestedValue} (${s.score}%)`, 'ok'),
+            );
+          }
+          panel.append(suggTitle, row);
+        }
+      }
+
+      async function runSafeMatchForDocument(docId) {
+        masterVerifySummaryEl.innerHTML = '';
+        masterVerifyBodyEl.textContent = 'Running safe Master matching & barcode scan...';
+        const res = await apiFetch(`/documents/${docId}/match`, { method: 'POST' });
+        if (!res.ok) {
+          masterVerifyBodyEl.textContent = `Safe matching unavailable (${res.status}).`;
+          return;
+        }
+        const report = await res.json();
+        const pages = report.pages || [];
+
+        const matchedCount = pages.filter((p) => p.status === 'MATCHED').length;
+        const partialCount = pages.filter((p) => p.status === 'PARTIAL').length;
+        const unreliableCount = pages.filter((p) => p.status === 'OCR_UNRELIABLE').length;
+        const unmatchedCount = pages.filter((p) => p.status === 'UNMATCHED').length;
+
+        masterVerifySummaryEl.appendChild(createBadge(`Pages: ${pages.length}`));
+        masterVerifySummaryEl.appendChild(createBadge(`Matched: ${matchedCount}`, 'ok'));
+        masterVerifySummaryEl.appendChild(createBadge(`Partial: ${partialCount}`, 'warn'));
+        if (unreliableCount > 0) {
+          masterVerifySummaryEl.appendChild(createBadge(`OCR Unreliable: ${unreliableCount}`, 'err'));
+        }
+        masterVerifySummaryEl.appendChild(createBadge(`Unmatched: ${unmatchedCount}`, unmatchedCount > 0 ? 'warn' : 'ok'));
+
+        const summaryList = document.createElement('div');
+        summaryList.style.display = 'flex';
+        summaryList.style.flexDirection = 'column';
+        summaryList.style.gap = '6px';
+
+        for (const p of pages) {
+          const panel = activePageMatchPanels.get(p.pageNumber);
+          if (panel) {
+            renderPageMatchPanel(docId, p, panel);
+          }
+
+          const line = document.createElement('div');
+          line.style.fontSize = '12px';
+          line.appendChild(createBadge(`Page ${p.pageNumber}: ${p.status}`, badgeToneForMatchStatus(p.status)));
+          const desc = document.createElement('span');
+          desc.style.marginLeft = '8px';
+          if (p.match) {
+            desc.textContent = `→ [${p.match.record.code}] (${p.match.score}%)`;
+          } else if (p.candidates?.length) {
+            desc.textContent = `Candidates: ${p.candidates.map((c) => `${c.record.code} (${c.score}%)`).join(', ')}`;
+          } else {
+            desc.textContent = p.suggestedFields?.length
+              ? `Abstained (${p.suggestedFields.length} field suggestions)`
+              : 'Abstained cleanly (no reliable document match)';
+          }
+          line.appendChild(desc);
+          summaryList.appendChild(line);
+        }
+
+        masterVerifyBodyEl.innerHTML = '';
+        masterVerifyBodyEl.appendChild(summaryList);
+      }
+
       async function verifyAgainstMaster(text) {
+        if (activeDocId) {
+          await runSafeMatchForDocument(activeDocId);
+          return;
+        }
         masterVerifySummaryEl.innerHTML = '';
         if (!text || !text.trim()) {
           masterVerifyBodyEl.textContent = 'No extracted text available to check.';
@@ -1628,6 +1907,7 @@
         downloadBtn.disabled = !plainText;
 
         pagesGrid.innerHTML = '';
+        activePageMatchPanels.clear();
 
         for (const page of doc.pages || []) {
           const extPage = extPages.find((p) => p.pageNumber === page.number);
@@ -1808,6 +2088,7 @@
               if (!res.ok) throw new Error(data.message || `Add failed (${res.status})`);
               pageMsg.textContent = `Added ${data.record.code} (from_correction) with page image to Master Library.`;
               await loadMasterLibrary();
+              await verifyAgainstMaster(fullTextArea.value);
             } catch (err) {
               pageMsg.textContent = err instanceof Error ? err.message : String(err);
             } finally {
@@ -1815,8 +2096,12 @@
             }
           });
 
+          const matchPanel = document.createElement('div');
+          matchPanel.className = 'match-panel';
+          activePageMatchPanels.set(page.number, matchPanel);
+
           actionsRow.append(saveCorrBtn, addMasterBtn, pageMsg);
-          rightCol.append(split, metaGrid, actionsRow);
+          rightCol.append(split, metaGrid, actionsRow, matchPanel);
           body.append(imgWrap, rightCol);
           card.append(head, body);
           pagesGrid.appendChild(card);

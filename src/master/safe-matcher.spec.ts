@@ -91,9 +91,7 @@ const SAMPLE_LIBRARY: MasterRecord[] = [
 ];
 
 async function generateQrPng(payload: string): Promise<Buffer> {
-  const writerWasmPath = require.resolve(
-    'zxing-wasm/writer/zxing_writer.wasm',
-  );
+  const writerWasmPath = require.resolve('zxing-wasm/writer/zxing_writer.wasm');
   const wasmBuf = await fs.readFile(writerWasmPath);
   await prepareZXingWriter({
     overrides: {
@@ -378,8 +376,7 @@ describe('SafeMatcherService', () => {
 
   it('persists human confirmation without modifying raw OCR text', async () => {
     const docs = new Map<string, unknown>();
-    const rawOcr =
-      'ቀን 12/04/2018 ቁጥር 45/18 ለቦሌ መጋዘን 150 ከረጢት ሲምንቶ ለአቶ ሐዲስ';
+    const rawOcr = 'ቀን 12/04/2018 ቁጥር 45/18 ለቦሌ መጋዘን 150 ከረጢት ሲምንቶ ለአቶ ሐዲስ';
     const prismaMock = {
       document: {
         findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>

@@ -53,10 +53,7 @@ export class BarcodeDecoderService {
 
     try {
       await ensureOfflineZXingReader();
-      const pngBuffer = await sharp(buffer)
-        .rotate()
-        .png()
-        .toBuffer();
+      const pngBuffer = await sharp(buffer).rotate().png().toBuffer();
 
       const results = await readBarcodes(new Uint8Array(pngBuffer), {
         tryHarder: true,

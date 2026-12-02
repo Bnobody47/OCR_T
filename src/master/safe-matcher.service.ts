@@ -13,7 +13,10 @@ import {
   STORAGE_SERVICE,
   type StorageService,
 } from '../storage/storage.interface.js';
-import { BarcodeDecoderService, type DecodedBarcode } from './barcode-decoder.js';
+import {
+  BarcodeDecoderService,
+  type DecodedBarcode,
+} from './barcode-decoder.js';
 import {
   buildIdfIndex,
   buildRecordSearchText,
@@ -31,10 +34,7 @@ import {
 } from './text-normalizer.js';
 
 export type SafeMatchStatus =
-  | 'MATCHED'
-  | 'PARTIAL'
-  | 'UNMATCHED'
-  | 'OCR_UNRELIABLE';
+  'MATCHED' | 'PARTIAL' | 'UNMATCHED' | 'OCR_UNRELIABLE';
 
 export interface MatchEvidence {
   matchedTokens: string[];
@@ -230,9 +230,7 @@ export class SafeMatcherService {
 
     const qNorm = normalizeForMatching(rawText);
     const qTokens = tokenizeWords(qNorm);
-    const substantiveTokens = qTokens.filter(
-      (t) => Array.from(t).length >= 3,
-    );
+    const substantiveTokens = qTokens.filter((t) => Array.from(t).length >= 3);
     const quality = inspectTextQuality(rawText);
 
     const isUnreliable =
@@ -317,13 +315,16 @@ export class SafeMatcherService {
         flags.push('NUMBER_MISMATCH');
       }
       const qualifiedCandidates = scored
-        .filter((c) => c.score >= PARTIAL_FLOOR && c.evidence.orderCoherence >= 0.45)
+        .filter(
+          (c) => c.score >= PARTIAL_FLOOR && c.evidence.orderCoherence >= 0.45,
+        )
         .slice(0, 3);
       return {
         ocrText: rawText,
         status: 'MATCHED',
         match: top,
-        candidates: qualifiedCandidates.length > 0 ? qualifiedCandidates : [top],
+        candidates:
+          qualifiedCandidates.length > 0 ? qualifiedCandidates : [top],
         suggestedFields,
         decodedBarcodes,
         flags,
@@ -451,8 +452,8 @@ export class SafeMatcherService {
     const qAnchors = extractAnchors(rawText);
     const tAnchors = extractAnchors(`${record.code} ${tSearchRaw}`);
 
-    const matchedCodes = qAnchors.codes.filter((c) =>
-      tAnchors.codes.includes(c) || record.code.toUpperCase() === c,
+    const matchedCodes = qAnchors.codes.filter(
+      (c) => tAnchors.codes.includes(c) || record.code.toUpperCase() === c,
     );
     const matchedRefs = qAnchors.refs.filter((r) => tAnchors.refs.includes(r));
     const matchedDates = qAnchors.dates.filter((d) =>
@@ -526,12 +527,14 @@ export class SafeMatcherService {
       }
 
       const idfPrecision = totalQWeight > 0 ? matchedQWeight / totalQWeight : 0;
-      const idfRecall = totalTWeight > 0 ? Math.min(1, matchedTWeight / totalTWeight) : 0;
+      const idfRecall =
+        totalTWeight > 0 ? Math.min(1, matchedTWeight / totalTWeight) : 0;
       const harmonic =
         idfPrecision + idfRecall > 0
           ? (2 * idfPrecision * idfRecall) / (idfPrecision + idfRecall)
           : 0;
-      const idfTokenScore = 0.55 * harmonic + 0.45 * (0.5 * idfRecall + 0.5 * idfPrecision);
+      const idfTokenScore =
+        0.55 * harmonic + 0.45 * (0.5 * idfRecall + 0.5 * idfPrecision);
 
       const ngramDice = diceSimilarity(qNgrams, charNgrams(tNorm, 3));
 
@@ -666,10 +669,7 @@ export class SafeMatcherService {
 
     // 2. Bilingual phrase window matching against vocab entries & aliases
     for (const rec of vocabRecords) {
-      const variants = [
-        ...rec.verifiedText.split(/[|/]/),
-        ...rec.aliases,
-      ]
+      const variants = [...rec.verifiedText.split(/[|/]/), ...rec.aliases]
         .map((v) => v.trim())
         .filter((v) => v.length > 0);
 
@@ -761,12 +761,14 @@ export class SafeMatcherService {
     decision?: 'CONFIRMED' | 'REJECTED';
     reviewerName?: string;
     note?: string;
+    prisma?: PrismaService;
   }): Promise<{ confirmation: MatchConfirmationEntry; record: MasterRecord }> {
-    if (!this.prisma) {
+    const prisma = params.prisma ?? this.prisma;
+    if (!prisma) {
       throw new Error('PrismaService is required for document confirmation');
     }
 
-    const doc = await this.prisma.document.findUnique({
+    const doc = await prisma.document.findUnique({
       where: { id: params.documentId },
       include: {
         extractions: { orderBy: { version: 'desc' }, take: 1 },
@@ -776,7 +778,7 @@ export class SafeMatcherService {
       throw new NotFoundException(`Document ${params.documentId} not found`);
     }
 
-    const page = await this.prisma.page.findUnique({
+    const page = await prisma.page.findUnique({
       where: {
         documentId_number: {
           documentId: params.documentId,
@@ -793,8 +795,7 @@ export class SafeMatcherService {
     const record = await this.masterService.getRecord(params.masterRecordId);
 
     const latestExt = doc.extractions?.[0]?.json as
-      | { pages?: Array<{ pageNumber?: number; text?: string }> }
-      | undefined;
+      { pages?: Array<{ pageNumber?: number; text?: string }> } | undefined;
     const ocrPage = latestExt?.pages?.find(
       (p) => p.pageNumber === params.pageNumber,
     );
@@ -816,25 +817,25 @@ export class SafeMatcherService {
 
     const existing = await this.readConfirmations();
     existing.push(entry);
-    const serialized =
-      existing.map((e) => JSON.stringify(e)).join('\n') + '\n';
-    await this.storage.save(
-      CONFIRMATIONS_KEY,
-      Buffer.from(serialized, 'utf8'),
-    );
+    const serialized = existing.map((e) => JSON.stringify(e)).join('\n') + '\n';
+    await this.storage.save(CONFIRMATIONS_KEY, Buffer.from(serialized, 'utf8'));
 
     return { confirmation: entry, record };
   }
 
-  async matchDocument(documentId: string): Promise<{
+  async matchDocument(
+    documentId: string,
+    prismaOverride?: PrismaService,
+  ): Promise<{
     documentId: string;
     pages: PageMatchResult[];
   }> {
-    if (!this.prisma) {
+    const prisma = prismaOverride ?? this.prisma;
+    if (!prisma) {
       throw new Error('PrismaService is required for document matching');
     }
 
-    const doc = await this.prisma.document.findUnique({
+    const doc = await prisma.document.findUnique({
       where: { id: documentId },
       include: {
         pages: { orderBy: { number: 'asc' } },
@@ -856,14 +857,12 @@ export class SafeMatcherService {
       | undefined;
     const routingPages =
       (
-        doc.routingInfo as
-          | {
-              pages?: Array<{
-                pageNumber?: number;
-                routing?: { primaryConfidence?: number };
-              }>;
-            }
-          | null
+        doc.routingInfo as {
+          pages?: Array<{
+            pageNumber?: number;
+            routing?: { primaryConfidence?: number };
+          }>;
+        } | null
       )?.pages ?? [];
 
     const allRecords = await this.masterService.getAllRecords();
@@ -881,8 +880,7 @@ export class SafeMatcherService {
       const extPage = latestExt?.pages?.find(
         (p) => p.pageNumber === page.number,
       );
-      const ocrText =
-        typeof extPage?.text === 'string' ? extPage.text : '';
+      const ocrText = typeof extPage?.text === 'string' ? extPage.text : '';
       const routingConfidence = routingPages.find(
         (rp) => rp.pageNumber === page.number,
       )?.routing?.primaryConfidence;
@@ -919,31 +917,31 @@ export class SafeMatcherService {
         } else if (confirmation.decision === 'CONFIRMED') {
           const confirmedRecord = recordById.get(confirmation.masterRecordId);
           if (confirmedRecord) {
-            const candidateFromScore =
-              result.candidates.find(
-                (c) => c.record.id === confirmedRecord.id,
-              ) ?? {
-                record: confirmedRecord,
-                score: result.match?.record.id === confirmedRecord.id
+            const candidateFromScore = result.candidates.find(
+              (c) => c.record.id === confirmedRecord.id,
+            ) ?? {
+              record: confirmedRecord,
+              score:
+                result.match?.record.id === confirmedRecord.id
                   ? result.match.score
                   : 100,
-                evidence: result.match?.evidence ?? {
-                  matchedTokens: [],
-                  anchorTokens: [],
-                  matchedCodes: [confirmedRecord.code],
-                  matchedRefs: [],
-                  matchedDates: [],
-                  barcodes: [],
-                  idfPrecision: 1,
-                  idfRecall: 1,
-                  ngramDice: 1,
-                  orderCoherence: 1,
-                },
-                numberMismatch: this.detectNumberMismatch(
-                  ocrText,
-                  confirmedRecord,
-                ),
-              };
+              evidence: result.match?.evidence ?? {
+                matchedTokens: [],
+                anchorTokens: [],
+                matchedCodes: [confirmedRecord.code],
+                matchedRefs: [],
+                matchedDates: [],
+                barcodes: [],
+                idfPrecision: 1,
+                idfRecall: 1,
+                ngramDice: 1,
+                orderCoherence: 1,
+              },
+              numberMismatch: this.detectNumberMismatch(
+                ocrText,
+                confirmedRecord,
+              ),
+            };
             result.status = 'MATCHED';
             result.match = candidateFromScore;
             result.confirmedByUser = true;

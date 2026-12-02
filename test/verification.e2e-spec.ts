@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -10,6 +11,10 @@ import sharp from 'sharp';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  prepareZXingModule as prepareZXingWriter,
+  writeBarcode,
+} from 'zxing-wasm/writer';
 import { configureApp } from '../src/app.setup.js';
 import { ApiKeyGuard } from '../src/common/guards/api-key.guard.js';
 import { envSchema } from '../src/config/env.schema.js';
@@ -256,5 +261,84 @@ describe('M2 Verification Corrections, Promote to Master & Training Export (e2e)
     expect(promoteRes.body.record.code).toBe('LTR-303');
     expect(promoteRes.body.record.source).toBe('from_correction');
     expect(promoteRes.body.record.sourceImages).toHaveLength(1);
+
+    // M3 safe matching & confirmation flow
+    const matchBefore = await request(app.getHttpServer())
+      .post(`/documents/${docId}/match`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    expect(matchBefore.body.documentId).toBe(docId);
+    expect(matchBefore.body.pages).toHaveLength(1);
+    expect(matchBefore.body.pages[0].ocrText).toBe(originalRawOcr);
+
+    await request(app.getHttpServer())
+      .post(`/documents/${docId}/pages/1/confirm-match`)
+      .set('x-api-key', API_KEY)
+      .send({
+        masterRecordId: promoteRes.body.record.id,
+        decision: 'CONFIRMED',
+        reviewerName: 'E2E Reviewer',
+      })
+      .expect(201);
+
+    const matchAfter = await request(app.getHttpServer())
+      .post(`/documents/${docId}/match`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    expect(matchAfter.body.pages[0].status).toBe('MATCHED');
+    expect(matchAfter.body.pages[0].confirmedByUser).toBe(true);
+    expect(matchAfter.body.pages[0].flags).toContain('MANUALLY_CONFIRMED');
+    expect(matchAfter.body.pages[0].match.record.code).toBe('LTR-303');
+
+    // Barcode anchor matching offline e2e test
+    const req = createRequire(import.meta.url);
+    const writerWasmPath = req.resolve('zxing-wasm/writer/zxing_writer.wasm');
+    const wasmBuf = await fs.readFile(writerWasmPath);
+    await prepareZXingWriter({
+      overrides: {
+        wasmBinary: wasmBuf.buffer.slice(
+          wasmBuf.byteOffset,
+          wasmBuf.byteOffset + wasmBuf.byteLength,
+        ),
+        locateFile: (file: string) =>
+          file.endsWith('.wasm') ? writerWasmPath : file,
+      },
+      fireImmediately: true,
+    });
+    const qr = await writeBarcode('LTR-303', {
+      format: 'QRCode',
+      scale: 4,
+      withQuietZones: true,
+    });
+    const qrRaw = Buffer.from(await qr.image!.arrayBuffer());
+    const qrPng = await sharp(qrRaw)
+      .flatten({ background: '#ffffff' })
+      .extend({
+        top: 24,
+        bottom: 24,
+        left: 24,
+        right: 24,
+        background: '#ffffff',
+      })
+      .png()
+      .toBuffer();
+
+    const qrUpload = await request(app.getHttpServer())
+      .post('/documents?wait=true')
+      .set('x-api-key', API_KEY)
+      .field('provider', 'fake')
+      .attach('file', qrPng, {
+        filename: 'qr-letter.png',
+        contentType: 'image/png',
+      })
+      .expect(202);
+
+    const qrMatch = await request(app.getHttpServer())
+      .post(`/documents/${qrUpload.body.id}/match`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    expect(qrMatch.body.pages[0].status).toBe('MATCHED');
+    expect(qrMatch.body.pages[0].flags).toContain('BARCODE_ANCHOR_MATCH');
+    expect(qrMatch.body.pages[0].match.record.code).toBe('LTR-303');
   });
 });

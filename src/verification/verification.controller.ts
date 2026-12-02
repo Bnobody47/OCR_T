@@ -12,10 +12,12 @@ import {
 import { ApiOkResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
+  confirmPageMatchSchema,
   exportTrainingQuerySchema,
   pageNumberParamSchema,
   promotePageToMasterSchema,
   savePageCorrectionSchema,
+  type ConfirmPageMatchBody,
   type ExportTrainingQuery,
   type PromotePageToMasterBody,
   type SavePageCorrectionBody,
@@ -54,6 +56,30 @@ export class VerificationController {
     @Body({ schema: promotePageToMasterSchema }) body: PromotePageToMasterBody,
   ) {
     return this.verificationService.promotePageToMaster(id, pageNumber, body);
+  }
+
+  @Post('documents/:id/match')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    description:
+      'Run safe evidence-gated Master matching + offline barcode scan for every page in a document',
+  })
+  async matchDocument(@Param('id') id: string) {
+    return this.verificationService.matchDocument(id);
+  }
+
+  @Post('documents/:id/pages/:n/confirm-match')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOkResponse({
+    description:
+      'Persist human confirmation/rejection of a candidate Master match (never overwrites raw OCR text)',
+  })
+  async confirmMatch(
+    @Param('id') id: string,
+    @Param('n', { schema: pageNumberParamSchema }) pageNumber: number,
+    @Body({ schema: confirmPageMatchSchema }) body: ConfirmPageMatchBody,
+  ) {
+    return this.verificationService.confirmPageMatch(id, pageNumber, body);
   }
 
   @Get('export/training-data/stats')

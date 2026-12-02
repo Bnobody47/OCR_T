@@ -1,12 +1,19 @@
 import * as crypto from 'node:crypto';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { MasterService } from '../master/master.service.js';
+import { SafeMatcherService } from '../master/safe-matcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   STORAGE_SERVICE,
   type StorageService,
 } from '../storage/storage.interface.js';
 import type {
+  ConfirmPageMatchBody,
   PromotePageToMasterBody,
   SavePageCorrectionBody,
 } from './verification.schemas.js';
@@ -36,6 +43,7 @@ export class VerificationService {
     private readonly prisma: PrismaService,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly masterService: MasterService,
+    @Optional() private readonly safeMatcher?: SafeMatcherService,
   ) {}
 
   private async getPageContext(documentId: string, pageNumber: number) {
@@ -202,5 +210,31 @@ export class VerificationService {
   async getStats(): Promise<{ totalSamples: number }> {
     const samples = await this.readAllSamples();
     return { totalSamples: samples.length };
+  }
+
+  async matchDocument(documentId: string) {
+    if (!this.safeMatcher) {
+      throw new Error('SafeMatcherService is not configured');
+    }
+    return this.safeMatcher.matchDocument(documentId, this.prisma);
+  }
+
+  async confirmPageMatch(
+    documentId: string,
+    pageNumber: number,
+    body: ConfirmPageMatchBody,
+  ) {
+    if (!this.safeMatcher) {
+      throw new Error('SafeMatcherService is not configured');
+    }
+    return this.safeMatcher.confirmPageMatch({
+      documentId,
+      pageNumber,
+      masterRecordId: body.masterRecordId,
+      decision: body.decision,
+      reviewerName: body.reviewerName,
+      note: body.note,
+      prisma: this.prisma,
+    });
   }
 }

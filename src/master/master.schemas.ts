@@ -144,6 +144,9 @@ export const masterVerifyBodySchema = z
     text: z.string().optional(),
     masterDocId: z.string().trim().min(1).optional(),
     topK: z.coerce.number().int().min(1).max(10).optional().default(3),
+    ocrConfidence: z.coerce.number().min(0).max(100).optional(),
+    pageLegibility: z.string().trim().optional(),
+    pageSource: z.enum(['OCR', 'PDF_TEXT_LAYER']).optional(),
   })
   .refine(
     (v) =>

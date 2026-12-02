@@ -33,3 +33,12 @@ export const exportTrainingQuerySchema = z.object({
 });
 
 export type ExportTrainingQuery = z.infer<typeof exportTrainingQuerySchema>;
+
+export const confirmPageMatchSchema = z.object({
+  masterRecordId: z.string().trim().min(1, 'masterRecordId is required'),
+  decision: z.enum(['CONFIRMED', 'REJECTED']).optional().default('CONFIRMED'),
+  reviewerName: z.string().trim().optional(),
+  note: z.string().trim().optional(),
+});
+
+export type ConfirmPageMatchBody = z.infer<typeof confirmPageMatchSchema>;

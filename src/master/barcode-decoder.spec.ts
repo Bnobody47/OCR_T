@@ -14,9 +14,7 @@ async function makeBarcodePng(
   text: string,
   format: 'QRCode' | 'Code128',
 ): Promise<Buffer> {
-  const writerWasmPath = require.resolve(
-    'zxing-wasm/writer/zxing_writer.wasm',
-  );
+  const writerWasmPath = require.resolve('zxing-wasm/writer/zxing_writer.wasm');
   const wasmBuf = await fs.readFile(writerWasmPath);
   await prepareZXingWriter({
     overrides: {

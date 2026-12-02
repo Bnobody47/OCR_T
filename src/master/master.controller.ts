@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Optional,
   Param,
   Patch,
   Post,
@@ -42,12 +43,16 @@ import {
   type UpdateMasterRecordBody,
 } from './master.schemas.js';
 import { MasterService } from './master.service.js';
+import { SafeMatcherService } from './safe-matcher.service.js';
 
 @ApiTags('master')
 @ApiSecurity('x-api-key')
 @Controller('master')
 export class MasterController {
-  constructor(private readonly masterService: MasterService) {}
+  constructor(
+    private readonly masterService: MasterService,
+    @Optional() private readonly safeMatcher?: SafeMatcherService,
+  ) {}
 
   // ---- Master Library CRUD & Import Wizard (M1) ----
 
@@ -259,11 +264,27 @@ export class MasterController {
   async verifyText(
     @Body({ schema: masterVerifyBodySchema }) body: MasterVerifyBody,
   ) {
-    return this.masterService.verifyText(
-      body.text ?? '',
+    if (body.documentId && !body.text && this.safeMatcher) {
+      return this.safeMatcher.matchDocument(body.documentId);
+    }
+    const text = body.text ?? '';
+    const legacyReport = await this.masterService.verifyText(
+      text,
       body.masterDocId,
       body.topK,
     );
+    const safeMatch = this.safeMatcher
+      ? await this.safeMatcher.matchPageText({
+          ocrText: text,
+          ocrConfidence: body.ocrConfidence,
+          pageLegibility: body.pageLegibility,
+          pageSource: body.pageSource,
+        })
+      : undefined;
+    return {
+      ...legacyReport,
+      safeMatch,
+    };
   }
 
   @Post(':id/entries')
