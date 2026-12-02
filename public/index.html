@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCR Workbench — Amharic &amp; English</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-2: #162032;
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-strong: #0284c7;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --err: #ef4444;
+        --font-sans: 'Ebrima', 'Nyala', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+        --font-mono: 'Consolas', 'Ebrima', 'Noto Sans Ethiopic', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        line-height: 1.5;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #0f172a;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+
+      .badge.ok {
+        border-color: rgba(34, 197, 94, 0.45);
+        color: #86efac;
+        background: rgba(34, 197, 94, 0.12);
+      }
+
+      .badge.warn {
+        border-color: rgba(245, 158, 11, 0.45);
+        color: #fcd34d;
+        background: rgba(245, 158, 11, 0.12);
+      }
+
+      .badge.err {
+        border-color: rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.12);
+      }
+
+      .api-key-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .api-key-bar input {
+        width: 240px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+      }
+
+      main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 20px 24px 48px;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 960px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+      }
+
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+
+      .dropzone {
+        border: 2px dashed var(--border);
+        border-radius: 10px;
+        padding: 24px 16px;
+        text-align: center;
+        background: var(--panel-2);
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+
+      .dropzone.dragover {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      .dropzone p {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .file-list {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .file-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+      }
+
+      .field {
+        margin-top: 14px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      select,
+      input[type='text'] {
+        width: 100%;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .btn-primary {
+        width: 100%;
+        margin-top: 16px;
+        background: var(--accent-strong);
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #0369a1;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: var(--panel-2);
+        border-color: var(--border);
+        color: var(--text);
+        padding: 6px 11px;
+        font-size: 12px;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--accent);
+      }
+
+      .status-box {
+        margin-top: 12px;
+        font-size: 13px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        display: none;
+      }
+
+      .status-box.visible {
+        display: block;
+      }
+
+      .status-box.error {
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #fecaca;
+        background: rgba(239, 68, 68, 0.1);
+      }
+
+      .recent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 260px;
+        overflow-y: auto;
+      }
+
+      .recent-item {
+        text-align: left;
+        width: 100%;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .recent-item:hover,
+      .recent-item.active {
+        border-color: var(--accent);
+      }
+
+      .recent-item .meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .results-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .badges-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .text-output {
+        width: 100%;
+        min-height: 240px;
+        padding: 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        word-break: break-word;
+        resize: vertical;
+      }
+
+      .pages-grid {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .page-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--panel-2);
+        overflow: hidden;
+      }
+
+      .page-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .page-card-body {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 14px;
+        padding: 14px;
+      }
+
+      @media (max-width: 780px) {
+        .page-card-body {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .page-img-wrap {
+        background: #0b1120;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 160px;
+      }
+
+      .page-img-wrap img {
+        max-width: 100%;
+        max-height: 420px;
+        border-radius: 4px;
+      }
+
+      .page-text {
+        margin: 0;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+
+      .empty-state {
+        padding: 48px 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .toggle-desc {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 48px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: #475569;
+        transition: 0.2s;
+        border-radius: 26px;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: '';
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.2s;
+        border-radius: 50%;
+      }
+
+      .switch input:checked + .slider {
+        background-color: var(--accent-strong);
+      }
+
+      .switch input:checked + .slider:before {
+        transform: translateX(22px);
+      }
+
+      .warn-banner {
+        margin: 0 14px 12px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        background: rgba(245, 158, 11, 0.12);
+        color: #fcd34d;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <h1>Amharic &amp; English OCR Workbench</h1>
+        <span id="healthBadge" class="badge">Checking server...</span>
+      </div>
+      <div class="api-key-bar">
+        <div id="apiKeyControls" style="display: none; align-items: center; gap: 8px">
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="Enter x-api-key (from .env API_KEY)"
+            autocomplete="off"
+          />
+          <button id="toggleKeyBtn" class="btn btn-secondary" type="button">
+            Show
+          </button>
+        </div>
+        <a href="/docs" target="_blank" class="btn btn-secondary">Swagger</a>
+      </div>
+    </header>
+
+    <main>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section class="card">
+          <h2>1. Upload Image or PDF</h2>
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <strong>Click to choose file(s)</strong> or drag &amp; drop here
+            <p>Supports JPEG, PNG, WebP (multiple pages) or PDF (max 20 MB)</p>
+            <input
+              id="fileInput"
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+              multiple
+              hidden
+            />
+          </div>
+          <div id="fileList" class="file-list"></div>
+
+          <div class="field">
+            <label>AI Fallback (for handwriting &amp; low-quality scans)</label>
+            <div class="toggle-row">
+              <div>
+                <div id="aiToggleLabel" style="font-size: 13px; font-weight: 600">
+                  ON — Local first (0 tokens) → AI only if needed
+                </div>
+                <div id="aiToggleDesc" class="toggle-desc">
+                  Digital PDFs &amp; clear printed text never use AI tokens.
+                </div>
+              </div>
+              <label class="switch" aria-label="Toggle AI Fallback">
+                <input id="aiFallbackToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="languageHints">Language Hints</label>
+            <select id="languageHints">
+              <option value="am,en" selected>Amharic + English (am,en)</option>
+              <option value="am">Amharic only (am)</option>
+              <option value="en">English only (en)</option>
+            </select>
+          </div>
+
+          <button id="submitBtn" class="btn btn-primary" type="button" disabled>
+            Extract Text
+          </button>
+
+          <div id="statusBox" class="status-box"></div>
+        </section>
+
+        <section class="card">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 10px;
+            "
+          >
+            <h2 style="margin: 0">Recent Documents</h2>
+            <button
+              id="refreshRecentBtn"
+              class="btn btn-secondary"
+              type="button"
+            >
+              Refresh
+            </button>
+          </div>
+          <div id="recentList" class="recent-list">
+            <div style="font-size: 12px; color: var(--muted)">
+              No documents processed yet.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="results-header">
+          <h2 style="margin: 0">2. Extracted Text &amp; Pages</h2>
+          <div style="display: flex; gap: 8px">
+            <button
+              id="copyBtn"
+              class="btn btn-secondary"
+              type="button"
+              disabled
+            >
+              Copy Text
+            </button>
+            <button
+              id="downloadBtn"
+              class="btn btn-secondary"
+              type="button"
+              disabled
+            >
+              Download .txt
+            </button>
+          </div>
+        </div>
+
+        <div id="docBadges" class="badges-row"></div>
+
+        <div id="emptyState" class="empty-state">
+          Upload an image or PDF on the left to extract and inspect its text.
+        </div>
+
+        <div id="resultsContainer" style="display: none">
+          <div id="pagesGrid" class="pages-grid" style="margin-top: 0"></div>
+          <details style="margin-top: 16px">
+            <summary style="cursor: pointer; font-size: 13px; color: var(--muted); margin-bottom: 8px">
+              Combined Full Text (All Pages)
+            </summary>
+            <textarea id="fullTextArea" class="text-output" readonly></textarea>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const apiKeyControls = document.getElementById('apiKeyControls');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+      const healthBadge = document.getElementById('healthBadge');
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const fileListEl = document.getElementById('fileList');
+      const aiFallbackToggle = document.getElementById('aiFallbackToggle');
+      const aiToggleLabel = document.getElementById('aiToggleLabel');
+      const aiToggleDesc = document.getElementById('aiToggleDesc');
+      const languageHintsEl = document.getElementById('languageHints');
+      const submitBtn = document.getElementById('submitBtn');
+      const statusBox = document.getElementById('statusBox');
+      const recentListEl = document.getElementById('recentList');
+      const refreshRecentBtn = document.getElementById('refreshRecentBtn');
+      const docBadgesEl = document.getElementById('docBadges');
+      const emptyStateEl = document.getElementById('emptyState');
+      const resultsContainer = document.getElementById('resultsContainer');
+      const fullTextArea = document.getElementById('fullTextArea');
+      const pagesGrid = document.getElementById('pagesGrid');
+      const copyBtn = document.getElementById('copyBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+
+      const STORAGE_KEY = 'ocr_t_api_key';
+      const AI_TOGGLE_KEY = 'ocr_t_ai_fallback';
+      let requiresApiKey = true;
+      let selectedFiles = [];
+      let activeDocId = null;
+      let activeObjectUrls = [];
+
+      function updateAiToggleLabel() {
+        const enabled = aiFallbackToggle.checked;
+        aiToggleLabel.textContent = enabled
+          ? 'ON — Local first (0 tokens) → AI only if needed'
+          : 'OFF — 100% Local Only (0 tokens)';
+        aiToggleDesc.textContent = enabled
+          ? 'Digital PDFs & clear printed text stay local; AI runs only on failed/handwritten pages.'
+          : 'Never calls AI. Uses only local PDF text layer and local Tesseract (eng + amh).';
+      }
+
+      const savedToggle = localStorage.getItem(AI_TOGGLE_KEY);
+      if (savedToggle !== null) {
+        aiFallbackToggle.checked = savedToggle === 'true';
+      }
+      updateAiToggleLabel();
+      aiFallbackToggle.addEventListener('change', () => {
+        localStorage.setItem(AI_TOGGLE_KEY, String(aiFallbackToggle.checked));
+        updateAiToggleLabel();
+      });
+
+      apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || '';
+      apiKeyInput.addEventListener('input', () => {
+        localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
+      });
+
+      toggleKeyBtn.addEventListener('click', () => {
+        const isPwd = apiKeyInput.type === 'password';
+        apiKeyInput.type = isPwd ? 'text' : 'password';
+        toggleKeyBtn.textContent = isPwd ? 'Hide' : 'Show';
+      });
+
+      function getApiKey() {
+        return apiKeyInput.value.trim();
+      }
+
+      function showStatus(msg, isError = false) {
+        statusBox.textContent = msg;
+        statusBox.className = isError
+          ? 'status-box visible error'
+          : 'status-box visible';
+      }
+
+      function hideStatus() {
+        statusBox.className = 'status-box';
+      }
+
+      function clearObjectUrls() {
+        for (const url of activeObjectUrls) {
+          URL.revokeObjectURL(url);
+        }
+        activeObjectUrls = [];
+      }
+
+      function createBadge(text, variant = '') {
+        const span = document.createElement('span');
+        span.className = variant ? `badge ${variant}` : 'badge';
+        span.textContent = text;
+        return span;
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch('/health');
+          const data = await res.json();
+          if (data.mode === 'local-workbench') {
+            requiresApiKey = false;
+            apiKeyControls.style.display = 'none';
+          } else {
+            requiresApiKey = true;
+            apiKeyControls.style.display = 'flex';
+          }
+          if (res.ok && data.status === 'ok') {
+            healthBadge.className = 'badge ok';
+            healthBadge.textContent =
+              data.mode === 'local-workbench'
+                ? 'Local OCR Ready (Offline)'
+                : 'Server Ready';
+          } else {
+            healthBadge.className = 'badge warn';
+            healthBadge.textContent = `Status: ${data.status || res.status}`;
+          }
+        } catch {
+          healthBadge.className = 'badge err';
+          healthBadge.textContent = 'Server Unreachable';
+        }
+      }
+
+      function renderFileList() {
+        fileListEl.innerHTML = '';
+        submitBtn.disabled = selectedFiles.length === 0;
+        for (const file of selectedFiles) {
+          const row = document.createElement('div');
+          row.className = 'file-item';
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = file.name;
+          const sizeSpan = document.createElement('span');
+          sizeSpan.style.color = 'var(--muted)';
+          sizeSpan.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+          row.append(nameSpan, sizeSpan);
+          fileListEl.appendChild(row);
+        }
+      }
+
+      function setFiles(files) {
+        selectedFiles = Array.from(files || []);
+        renderFileList();
+        hideStatus();
+      }
+
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener('change', (e) => setFiles(e.target.files));
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        setFiles(e.dataTransfer.files);
+      });
+
+      async function apiFetch(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        if (requiresApiKey) {
+          const key = getApiKey();
+          if (!key) {
+            throw new Error('Please enter your x-api-key in the top right bar (see API_KEY in .env).');
+          }
+          headers.set('x-api-key', key);
+        }
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          requiresApiKey = true;
+          apiKeyControls.style.display = 'flex';
+          throw new Error('Unauthorized (401): check that x-api-key matches API_KEY in .env.');
+        }
+        return res;
+      }
+
+      async function loadRecent() {
+        if (requiresApiKey && !getApiKey()) return;
+        try {
+          const res = await apiFetch('/documents?limit=10');
+          if (!res.ok) return;
+          const data = await res.json();
+          recentListEl.innerHTML = '';
+          if (!data.items || data.items.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.fontSize = '12px';
+            empty.style.color = 'var(--muted)';
+            empty.textContent = 'No documents processed yet.';
+            recentListEl.appendChild(empty);
+            return;
+          }
+          for (const doc of data.items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className =
+              doc.id === activeDocId ? 'recent-item active' : 'recent-item';
+            const title = document.createElement('div');
+            title.style.fontSize = '12px';
+            title.style.fontWeight = '600';
+            title.textContent = `${doc.id.slice(0, 8)}... (${doc.profile})`;
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = `${doc.status} • ${doc._count?.pages ?? 0} page(s) • ${new Date(doc.createdAt).toLocaleTimeString()}`;
+            btn.append(title, meta);
+            btn.addEventListener('click', () => loadDocument(doc.id));
+            recentListEl.appendChild(btn);
+          }
+        } catch (err) {
+          // Ignore silent recent refresh errors until user interacts
+        }
+      }
+
+      async function loadPageImage(docId, pageNumber, imgEl) {
+        try {
+          const res = await apiFetch(`/documents/${docId}/pages/${pageNumber}/image`);
+          if (!res.ok) return;
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          activeObjectUrls.push(url);
+          imgEl.src = url;
+        } catch {
+          imgEl.alt = 'Preview unavailable';
+        }
+      }
+
+      async function loadDocument(docId) {
+        activeDocId = docId;
+        clearObjectUrls();
+
+        const [docRes, textRes] = await Promise.all([
+          apiFetch(`/documents/${docId}`),
+          apiFetch(`/documents/${docId}/text`),
+        ]);
+        if (!docRes.ok) {
+          throw new Error(`Failed to fetch document (${docRes.status})`);
+        }
+
+        const doc = await docRes.json();
+        const plainText = textRes.ok ? await textRes.text() : '';
+        const latestExt = doc.extractions?.[0];
+        const extPages = latestExt?.json?.pages || [];
+
+        docBadgesEl.innerHTML = '';
+        docBadgesEl.appendChild(
+          createBadge(
+            `Status: ${doc.status}`,
+            doc.status === 'DONE' ? 'ok' : doc.status === 'FAILED' ? 'err' : 'warn',
+          ),
+        );
+        docBadgesEl.appendChild(createBadge(`Review: ${doc.review}`));
+        if (doc.routingInfo?.mode) {
+          docBadgesEl.appendChild(createBadge(`Routing: ${doc.routingInfo.mode}`));
+        }
+        for (const flag of latestExt?.flags || []) {
+          docBadgesEl.appendChild(createBadge(flag, 'warn'));
+        }
+
+        emptyStateEl.style.display = 'none';
+        resultsContainer.style.display = 'block';
+        fullTextArea.value = plainText || (doc.error ? `Error: ${doc.error}` : '');
+        copyBtn.disabled = !plainText;
+        downloadBtn.disabled = !plainText;
+
+        pagesGrid.innerHTML = '';
+        const routingPages = doc.routingInfo?.pages || [];
+
+        for (const page of doc.pages || []) {
+          const extPage = extPages.find((p) => p.pageNumber === page.number);
+          const routeMeta = routingPages.find((p) => p.pageNumber === page.number)?.routing;
+
+          const card = document.createElement('div');
+          card.className = 'page-card';
+
+          const head = document.createElement('div');
+          head.className = 'page-card-head';
+
+          const left = document.createElement('span');
+          left.textContent = `Page ${page.number}`;
+
+          const right = document.createElement('div');
+          right.style.display = 'flex';
+          right.style.flexWrap = 'wrap';
+          right.style.gap = '6px';
+          right.appendChild(createBadge(page.source === 'PDF_TEXT_LAYER' ? 'pdf_text_layer' : `ocr:${page.provider || 'unknown'}`));
+          right.appendChild(createBadge(`kind:${String(page.kind).toLowerCase()}`));
+          if (page.languages?.length) {
+            right.appendChild(createBadge(`lang:${page.languages.join(',')}`));
+          }
+          if (page.legibility) {
+            right.appendChild(
+              createBadge(
+                `legibility:${page.legibility}`,
+                page.legibility === 'clear' ? 'ok' : 'warn',
+              ),
+            );
+          }
+          if (routeMeta?.escalated) {
+            right.appendChild(
+              createBadge(`escalated (${routeMeta.escalationReason || 'fallback'})`, 'warn'),
+            );
+          }
+          if (typeof page.latencyMs === 'number' && page.latencyMs > 0) {
+            right.appendChild(createBadge(`${page.latencyMs} ms`));
+          }
+          const tokens = page.usage?.totalTokens;
+          right.appendChild(
+            createBadge(
+              typeof tokens === 'number' && tokens > 0
+                ? `${tokens} tokens`
+                : '0 tokens (local)',
+              typeof tokens === 'number' && tokens > 0 ? 'warn' : 'ok',
+            ),
+          );
+          for (const f of page.flags || []) {
+            right.appendChild(createBadge(f, 'warn'));
+          }
+
+          head.append(left, right);
+
+          const body = document.createElement('div');
+          body.className = 'page-card-body';
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'page-img-wrap';
+          const img = document.createElement('img');
+          img.alt = `Page ${page.number}`;
+          imgWrap.appendChild(img);
+          void loadPageImage(doc.id, page.number, img);
+
+          const pre = document.createElement('pre');
+          pre.className = 'page-text';
+          pre.textContent = extPage?.text || '(empty text)';
+
+          body.append(imgWrap, pre);
+          card.append(head, body);
+          if (routeMeta?.fallbackError) {
+            const warn = document.createElement('div');
+            warn.className = 'warn-banner';
+            warn.textContent = `AI fallback failed (${routeMeta.fallbackError}) — showing local Tesseract result instead.`;
+            card.appendChild(warn);
+          }
+          pagesGrid.appendChild(card);
+        }
+
+        await loadRecent();
+      }
+
+      async function pollUntilDone(docId) {
+        const deadline = Date.now() + 120000;
+        while (Date.now() < deadline) {
+          const res = await apiFetch(`/documents/${docId}`);
+          if (!res.ok) break;
+          const doc = await res.json();
+          if (doc.status === 'DONE' || doc.status === 'FAILED') {
+            return doc;
+          }
+          showStatus(`Processing document ${docId.slice(0, 8)}... (${doc.status})`);
+          await new Promise((r) => setTimeout(r, 900));
+        }
+        return null;
+      }
+
+      submitBtn.addEventListener('click', async () => {
+        if (selectedFiles.length === 0) return;
+        submitBtn.disabled = true;
+        hideStatus();
+
+        try {
+          const form = new FormData();
+          for (const file of selectedFiles) {
+            form.append('files', file);
+          }
+          form.append('profile', 'generic');
+          form.append('languageHints', languageHintsEl.value);
+
+          if (aiFallbackToggle.checked) {
+            form.append('routing', 'cascade');
+          } else {
+            form.append('routing', 'vlm_only');
+            form.append('provider', 'tesseract');
+          }
+
+          showStatus('Uploading and running OCR...');
+          const res = await apiFetch('/documents?wait=true', {
+            method: 'POST',
+            body: form,
+          });
+          const payload = await res.json();
+          if (!res.ok) {
+            throw new Error(payload.message || `Upload failed (${res.status})`);
+          }
+
+          let finalStatus = payload.status;
+          if (finalStatus !== 'DONE' && finalStatus !== 'FAILED') {
+            const settled = await pollUntilDone(payload.id);
+            finalStatus = settled?.status || finalStatus;
+          }
+
+          await loadDocument(payload.id);
+          if (finalStatus === 'FAILED') {
+            showStatus(`Processing failed: ${payload.error || 'see details'}`, true);
+          } else {
+            showStatus(`Done! Document ${payload.id.slice(0, 8)} processed.`);
+          }
+        } catch (err) {
+          showStatus(err instanceof Error ? err.message : String(err), true);
+        } finally {
+          submitBtn.disabled = selectedFiles.length === 0;
+        }
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!fullTextArea.value) return;
+        await navigator.clipboard.writeText(fullTextArea.value);
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = prev;
+        }, 1200);
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!fullTextArea.value) return;
+        const blob = new Blob([fullTextArea.value], {
+          type: 'text/plain;charset=utf-8',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${activeDocId || 'ocr-output'}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      refreshRecentBtn.addEventListener('click', () => {
+        loadRecent().catch((err) =>
+          showStatus(err instanceof Error ? err.message : String(err), true),
+        );
+      });
+
+      checkHealth().then(() => loadRecent());
+    </script>
+  </body>
+</html>

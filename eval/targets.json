@@ -1,0 +1,47 @@
+{
+  "overall": {
+    "maxCer": 0.15,
+    "maxWer": 0.30,
+    "minKindAccuracy": 0.85,
+    "minLanguageAccuracy": 0.85,
+    "minFlagRecall": 0.90
+  },
+  "byKind": {
+    "printed": {
+      "maxCer": 0.05,
+      "maxWer": 0.12
+    },
+    "handwritten": {
+      "maxCer": 0.25,
+      "maxWer": 0.45,
+      "minFlagRecall": 0.95
+    },
+    "mixed": {
+      "maxCer": 0.18,
+      "maxWer": 0.35,
+      "minFlagRecall": 0.95
+    }
+  },
+  "byLanguage": {
+    "am": {
+      "maxCer": 0.20,
+      "maxWer": 0.38
+    },
+    "en": {
+      "maxCer": 0.08,
+      "maxWer": 0.15
+    },
+    "mixed": {
+      "maxCer": 0.18,
+      "maxWer": 0.35
+    }
+  },
+  "profiles": {
+    "inventory_letter": {
+      "minQuantityAccuracy": 0.95,
+      "minItemNameMatchRate": 0.85,
+      "minUnitAccuracy": 0.90,
+      "minDateAccuracy": 0.85
+    }
+  }
+}

@@ -1,0 +1,114 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum ReviewState {
+  NOT_REQUIRED
+  REQUIRED
+  APPROVED
+}
+
+enum PageKind {
+  PRINTED
+  HANDWRITTEN
+  MIXED
+  UNKNOWN
+}
+
+enum PageSource {
+  OCR
+  PDF_TEXT_LAYER
+}
+
+enum ExtractionSource {
+  MODEL
+  HUMAN
+}
+
+model Document {
+  id                   String         @id @default(uuid())
+  profile              String         @default("generic")
+  status               DocumentStatus @default(UPLOADED)
+  review               ReviewState    @default(REQUIRED)
+  originalPaths        String[]
+  mimeTypes            String[]
+  languageHints        String[]       @default(["am", "en"])
+  requestedProvider    String?
+  routingInfo          Json?
+  error                String?
+  processingStartedAt  DateTime?
+  processingFinishedAt DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  pages                Page[]
+  extractions          Extraction[]
+
+  @@index([status, review])
+  @@index([profile])
+}
+
+model Page {
+  id           String     @id @default(uuid())
+  documentId   String
+  number       Int
+  imagePath    String
+  originalPath String?
+  kind         PageKind   @default(UNKNOWN)
+  languages    String[]
+  legibility   String?
+  source       PageSource @default(OCR)
+  flags        String[]
+  provider     String?
+  latencyMs    Int?
+  usage        Json?
+  createdAt    DateTime   @default(now())
+  document     Document   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, number])
+}
+
+model Extraction {
+  id           String           @id @default(uuid())
+  documentId   String
+  version      Int
+  source       ExtractionSource
+  reviewerName String?
+  json         Json
+  flags        String[]
+  createdAt    DateTime         @default(now())
+  document     Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+}
+
+model CatalogItem {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  nameAm    String?
+  nameEn    String?
+  unit      String?
+  aliases   String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UnitAlias {
+  id            String   @id @default(uuid())
+  alias         String   @unique
+  canonicalUnit String
+  createdAt     DateTime @default(now())
+}

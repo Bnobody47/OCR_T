@@ -1,0 +1,21 @@
+# Dependencies
+/node_modules
+
+# Build & generated outputs
+/dist
+/coverage
+/src/generated
+
+# Environment & secrets
+.env
+.env.*.local
+
+# Local storage & evaluation reports
+/storage
+/eval/reports
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
