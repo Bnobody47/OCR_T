@@ -15,11 +15,11 @@ describe('envSchema', () => {
     expect(parsed.OCR_PROVIDER).toBe('fake');
     expect(parsed.OCR_ROUTING).toBe('vlm_only');
     expect(parsed.REVIEW_POLICY).toBe('strict');
-    expect(parsed.GEMINI_MODEL).toBe('gemini-3.8-flash');
-    expect(parsed.OPENAI_BASE_URL).toBe('https://api.openai.com/v1');
-    expect(parsed.OPENAI_MODEL).toBe('gpt-5.4');
-    expect(parsed.CASCADE_FALLBACK_PROVIDER).toBe('openai');
+    expect(parsed.CASCADE_FALLBACK_PROVIDER).toBe('tesseract');
     expect(parsed.CASCADE_MIN_CONFIDENCE).toBe(72);
+    expect(parsed.MATCH_THRESHOLD).toBe(85);
+    expect(parsed.MATCH_MARGIN).toBe(10);
+    expect(parsed.MIN_ANCHORS).toBe(3);
   });
 
   it('rejects missing API_KEY or invalid REVIEW_POLICY', () => {

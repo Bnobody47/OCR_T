@@ -47,6 +47,7 @@
       .brand {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 10px;
       }
 
@@ -62,7 +63,7 @@
         gap: 5px;
         padding: 3px 9px;
         border-radius: 999px;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
         background: #0f172a;
         border: 1px solid var(--border);
@@ -89,12 +90,13 @@
 
       .api-key-bar {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
       }
 
       .api-key-bar input {
-        width: 240px;
+        width: 220px;
         padding: 7px 10px;
         border-radius: 8px;
         border: 1px solid var(--border);
@@ -104,15 +106,15 @@
       }
 
       main {
-        max-width: 1320px;
+        max-width: 1420px;
         margin: 0 auto;
         padding: 20px 24px 48px;
         display: grid;
-        grid-template-columns: 360px 1fr;
+        grid-template-columns: 420px 1fr;
         gap: 20px;
       }
 
-      @media (max-width: 960px) {
+      @media (max-width: 1040px) {
         main {
           grid-template-columns: 1fr;
         }
@@ -135,7 +137,7 @@
       .dropzone {
         border: 2px dashed var(--border);
         border-radius: 10px;
-        padding: 24px 16px;
+        padding: 20px 16px;
         text-align: center;
         background: var(--panel-2);
         cursor: pointer;
@@ -149,7 +151,7 @@
 
       .dropzone p {
         margin: 6px 0 0;
-        font-size: 13px;
+        font-size: 12px;
         color: var(--muted);
       }
 
@@ -172,7 +174,7 @@
       }
 
       .field {
-        margin-top: 14px;
+        margin-top: 12px;
       }
 
       .field label {
@@ -180,13 +182,14 @@
         font-size: 12px;
         font-weight: 600;
         color: var(--muted);
-        margin-bottom: 6px;
+        margin-bottom: 5px;
       }
 
       select,
-      input[type='text'] {
+      input[type='text'],
+      textarea {
         width: 100%;
-        padding: 9px 10px;
+        padding: 8px 10px;
         border-radius: 8px;
         border: 1px solid var(--border);
         background: var(--bg);
@@ -200,18 +203,21 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 10px 14px;
+        padding: 8px 12px;
         border-radius: 8px;
         border: 1px solid transparent;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 600;
         cursor: pointer;
         font-family: inherit;
+        text-decoration: none;
       }
 
       .btn-primary {
         width: 100%;
-        margin-top: 16px;
+        margin-top: 14px;
+        padding: 10px 14px;
+        font-size: 13px;
         background: var(--accent-strong);
         color: white;
       }
@@ -220,7 +226,8 @@
         background: #0369a1;
       }
 
-      .btn-primary:disabled {
+      .btn-primary:disabled,
+      .btn-secondary:disabled {
         opacity: 0.55;
         cursor: not-allowed;
       }
@@ -229,18 +236,26 @@
         background: var(--panel-2);
         border-color: var(--border);
         color: var(--text);
-        padding: 6px 11px;
-        font-size: 12px;
       }
 
-      .btn-secondary:hover {
+      .btn-secondary:hover:not(:disabled) {
         border-color: var(--accent);
       }
 
+      .btn-ok {
+        background: rgba(34, 197, 94, 0.16);
+        border-color: rgba(34, 197, 94, 0.45);
+        color: #86efac;
+      }
+
+      .btn-ok:hover:not(:disabled) {
+        border-color: var(--ok);
+      }
+
       .status-box {
-        margin-top: 12px;
-        font-size: 13px;
-        padding: 10px 12px;
+        margin-top: 10px;
+        font-size: 12px;
+        padding: 8px 10px;
         border-radius: 8px;
         background: var(--panel-2);
         border: 1px solid var(--border);
@@ -261,7 +276,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        max-height: 260px;
+        max-height: 280px;
         overflow-y: auto;
       }
 
@@ -308,25 +323,25 @@
 
       .text-output {
         width: 100%;
-        min-height: 240px;
-        padding: 14px;
+        min-height: 180px;
+        padding: 12px;
         border-radius: 10px;
         border: 1px solid var(--border);
         background: var(--bg);
         color: var(--text);
         font-family: var(--font-mono);
-        font-size: 14px;
-        line-height: 1.65;
+        font-size: 13px;
+        line-height: 1.6;
         white-space: pre-wrap;
         word-break: break-word;
         resize: vertical;
       }
 
       .pages-grid {
-        margin-top: 18px;
+        margin-top: 14px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 16px;
       }
 
       .page-card {
@@ -350,12 +365,12 @@
 
       .page-card-body {
         display: grid;
-        grid-template-columns: 320px 1fr;
+        grid-template-columns: 300px 1fr;
         gap: 14px;
         padding: 14px;
       }
 
-      @media (max-width: 780px) {
+      @media (max-width: 860px) {
         .page-card-body {
           grid-template-columns: 1fr;
         }
@@ -374,23 +389,43 @@
 
       .page-img-wrap img {
         max-width: 100%;
-        max-height: 420px;
+        max-height: 440px;
         border-radius: 4px;
+      }
+
+      .page-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      @media (max-width: 1200px) {
+        .page-split {
+          grid-template-columns: 1fr;
+        }
       }
 
       .page-text {
         margin: 0;
-        padding: 12px;
+        padding: 10px;
         border-radius: 8px;
         border: 1px solid var(--border);
         background: var(--bg);
         font-family: var(--font-mono);
-        font-size: 13px;
-        line-height: 1.6;
+        font-size: 12px;
+        line-height: 1.55;
         white-space: pre-wrap;
         word-break: break-word;
-        max-height: 420px;
+        height: 220px;
         overflow-y: auto;
+      }
+
+      .verified-textarea {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.55;
+        height: 220px;
+        resize: vertical;
       }
 
       .empty-state {
@@ -411,63 +446,68 @@
         background: var(--bg);
       }
 
-      .toggle-desc {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 2px;
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
       }
 
-      .switch {
-        position: relative;
-        display: inline-block;
-        width: 48px;
-        height: 26px;
-        flex-shrink: 0;
-      }
-
-      .switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-      }
-
-      .slider {
-        position: absolute;
-        cursor: pointer;
-        inset: 0;
-        background-color: #475569;
-        transition: 0.2s;
-        border-radius: 26px;
-      }
-
-      .slider:before {
-        position: absolute;
-        content: '';
-        height: 20px;
-        width: 20px;
-        left: 3px;
-        bottom: 3px;
-        background-color: white;
-        transition: 0.2s;
-        border-radius: 50%;
-      }
-
-      .switch input:checked + .slider {
-        background-color: var(--accent-strong);
-      }
-
-      .switch input:checked + .slider:before {
-        transform: translateX(22px);
-      }
-
-      .warn-banner {
-        margin: 0 14px 12px;
-        padding: 8px 12px;
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
         border-radius: 8px;
-        border: 1px solid rgba(245, 158, 11, 0.5);
-        background: rgba(245, 158, 11, 0.12);
-        color: #fcd34d;
-        font-size: 12px;
+        margin-top: 8px;
+        max-height: 220px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th {
+        background: var(--bg);
+        color: var(--muted);
+        position: sticky;
+        top: 0;
+      }
+
+      .thumbs-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .thumbs-row img {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+
+      dialog {
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        max-width: 680px;
+        width: 92vw;
+      }
+
+      dialog::backdrop {
+        background: rgba(2, 6, 23, 0.72);
       }
     </style>
   </head>
@@ -476,6 +516,7 @@
       <div class="brand">
         <h1>Amharic &amp; English OCR Workbench</h1>
         <span id="healthBadge" class="badge">Checking server...</span>
+        <span id="trainingCountBadge" class="badge">Verified samples: 0</span>
       </div>
       <div class="api-key-bar">
         <div id="apiKeyControls" style="display: none; align-items: center; gap: 8px">
@@ -489,6 +530,9 @@
             Show
           </button>
         </div>
+        <button id="exportTrainingBtn" class="btn btn-secondary" type="button">
+          Export Training JSONL
+        </button>
         <a href="/docs" target="_blank" class="btn btn-secondary">Swagger</a>
       </div>
     </header>
@@ -499,7 +543,7 @@
           <h2>1. Upload Image or PDF</h2>
           <div id="dropzone" class="dropzone" tabindex="0">
             <strong>Click to choose file(s)</strong> or drag &amp; drop here
-            <p>Supports JPEG, PNG, WebP (multiple pages) or PDF (max 20 MB)</p>
+            <p>JPEG, PNG, WebP (multiple pages) or PDF (max 20 MB)</p>
             <input
               id="fileInput"
               type="file"
@@ -511,20 +555,17 @@
           <div id="fileList" class="file-list"></div>
 
           <div class="field">
-            <label>AI Fallback (for handwriting &amp; low-quality scans)</label>
+            <label>Processing Engine</label>
             <div class="toggle-row">
               <div>
-                <div id="aiToggleLabel" style="font-size: 13px; font-weight: 600">
-                  ON — Local first (0 tokens) → AI only if needed
+                <div style="font-size: 13px; font-weight: 600">
+                  100% Local Offline Mode (Zero AI)
                 </div>
-                <div id="aiToggleDesc" class="toggle-desc">
-                  Digital PDFs &amp; clear printed text never use AI tokens.
+                <div style="font-size: 11px; color: var(--muted)">
+                  PDF text layer + local Tesseract (eng + amh)
                 </div>
               </div>
-              <label class="switch" aria-label="Toggle AI Fallback">
-                <input id="aiFallbackToggle" type="checkbox" checked />
-                <span class="slider"></span>
-              </label>
+              <span class="badge ok">LOCAL</span>
             </div>
           </div>
 
@@ -540,25 +581,142 @@
           <button id="submitBtn" class="btn btn-primary" type="button" disabled>
             Extract Text
           </button>
-
           <div id="statusBox" class="status-box"></div>
         </section>
 
         <section class="card">
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              margin-bottom: 10px;
-            "
-          >
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px">
+            <h2 style="margin: 0">Master Library (No-OCR)</h2>
+            <div style="display: flex; gap: 6px">
+              <button id="openNewRecordBtn" class="btn btn-secondary" type="button">+ Add Record</button>
+              <button id="seedMasterBtn" class="btn btn-secondary" type="button">Starter Vocab</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <select id="libTypeFilter">
+              <option value="">All Types</option>
+              <option value="letter">letter</option>
+              <option value="form">form</option>
+              <option value="item">item</option>
+              <option value="person">person</option>
+              <option value="site">site</option>
+              <option value="unit">unit</option>
+              <option value="phrase">phrase</option>
+            </select>
+            <select id="libLangFilter">
+              <option value="">All Languages</option>
+              <option value="am">am</option>
+              <option value="en">en</option>
+              <option value="mixed">mixed</option>
+            </select>
+          </div>
+
+          <div style="display: flex; gap: 6px; margin-top: 8px">
+            <input id="libSearchInput" type="text" placeholder="Search code, Amharic, English..." />
+            <button id="libSearchBtn" class="btn btn-secondary" type="button">Find</button>
+          </div>
+
+          <div id="masterStatusBox" class="status-box"></div>
+          <div id="libSummaryText" style="font-size: 11px; color: var(--muted); margin: 8px 0 6px"></div>
+          <div id="masterList" class="recent-list"></div>
+
+          <details style="margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 10px">
+            <summary style="cursor: pointer; font-size: 12px; font-weight: 700">
+              Import Wizard (CSV, TSV, XLSX, JSON, Text-PDF)
+            </summary>
+            <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px">
+              <div style="font-size: 11px; color: var(--muted)">
+                Images &amp; scanned PDFs are blocked (master text never uses handwriting OCR).
+              </div>
+              <input
+                id="importFileInput"
+                type="file"
+                accept=".csv,.tsv,.xlsx,.json,.txt,.md,.pdf"
+                style="width: 100%; font-size: 12px; color: var(--muted)"
+              />
+              <button id="previewImportBtn" class="btn btn-secondary" type="button">
+                1. Preview First 10 Rows
+              </button>
+              <div id="importWizardStep2" style="display: none; flex-direction: column; gap: 8px">
+                <div id="importPreviewMeta" style="font-size: 11px; color: var(--muted)"></div>
+                <div class="table-wrap" id="importPreviewTableWrap"></div>
+                <div class="grid-2">
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Default Type</label>
+                    <select id="impDefaultType">
+                      <option value="letter">letter</option>
+                      <option value="form">form</option>
+                      <option value="item" selected>item</option>
+                      <option value="person">person</option>
+                      <option value="site">site</option>
+                      <option value="unit">unit</option>
+                      <option value="phrase">phrase</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Default Language</label>
+                    <select id="impDefaultLang">
+                      <option value="mixed" selected>mixed</option>
+                      <option value="am">am</option>
+                      <option value="en">en</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Code Column</label>
+                    <select id="impCodeCol"><option value="">(auto REC-xxxx)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Aliases Column</label>
+                    <select id="impAliasesCol"><option value="">(none)</option></select>
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size: 11px; color: var(--muted)">
+                    Map Columns → verifiedText &amp; Per-Column Language
+                  </label>
+                  <div id="impColumnList" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px"></div>
+                </div>
+                <div class="grid-2">
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Field: refNo</label>
+                    <select id="impRefNoCol"><option value="">(none)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Field: date</label>
+                    <select id="impDateCol"><option value="">(none)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Field: sender</label>
+                    <select id="impSenderCol"><option value="">(none)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Field: site</label>
+                    <select id="impSiteCol"><option value="">(none)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Field: unit</label>
+                    <select id="impUnitCol"><option value="">(none)</option></select>
+                  </div>
+                  <div>
+                    <label style="font-size: 11px; color: var(--muted)">Tags (comma-sep)</label>
+                    <input id="impTagsInput" type="text" placeholder="e.g. warehouse-2026" />
+                  </div>
+                </div>
+                <button id="commitImportBtn" class="btn btn-ok" type="button">
+                  2. Import Mapped Rows into Master Library
+                </button>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
             <h2 style="margin: 0">Recent Documents</h2>
-            <button
-              id="refreshRecentBtn"
-              class="btn btn-secondary"
-              type="button"
-            >
+            <button id="refreshRecentBtn" class="btn btn-secondary" type="button">
               Refresh
             </button>
           </div>
@@ -572,22 +730,12 @@
 
       <section class="card">
         <div class="results-header">
-          <h2 style="margin: 0">2. Extracted Text &amp; Pages</h2>
+          <h2 style="margin: 0">2. Extracted Text, Corrections &amp; Master Verification</h2>
           <div style="display: flex; gap: 8px">
-            <button
-              id="copyBtn"
-              class="btn btn-secondary"
-              type="button"
-              disabled
-            >
-              Copy Text
+            <button id="copyBtn" class="btn btn-secondary" type="button" disabled>
+              Copy Raw OCR
             </button>
-            <button
-              id="downloadBtn"
-              class="btn btn-secondary"
-              type="button"
-              disabled
-            >
+            <button id="downloadBtn" class="btn btn-secondary" type="button" disabled>
               Download .txt
             </button>
           </div>
@@ -596,14 +744,28 @@
         <div id="docBadges" class="badges-row"></div>
 
         <div id="emptyState" class="empty-state">
-          Upload an image or PDF on the left to extract and inspect its text.
+          Upload an image or PDF on the left to extract text, verify or correct each page, save training pairs, or promote to Master Library.
         </div>
 
         <div id="resultsContainer" style="display: none">
           <div id="pagesGrid" class="pages-grid" style="margin-top: 0"></div>
+
+          <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px">
+              <h2 style="margin: 0">3. Master Library Check</h2>
+              <button id="verifyMasterBtn" class="btn btn-secondary" type="button">
+                Re-check Master Library
+              </button>
+            </div>
+            <div id="masterVerifySummary" class="badges-row"></div>
+            <div id="masterVerifyBody" style="font-size: 12px; color: var(--muted)">
+              Add records to Master Library to cross-check extracted text.
+            </div>
+          </div>
+
           <details style="margin-top: 16px">
             <summary style="cursor: pointer; font-size: 13px; color: var(--muted); margin-bottom: 8px">
-              Combined Full Text (All Pages)
+              Combined Raw OCR Text (Unchanged)
             </summary>
             <textarea id="fullTextArea" class="text-output" readonly></textarea>
           </details>
@@ -611,20 +773,109 @@
       </section>
     </main>
 
+    <dialog id="recordDialog">
+      <h2 id="dialogTitle" style="margin-top: 0">Add Master Library Record</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div class="grid-2">
+          <div>
+            <label style="font-size: 11px; color: var(--muted)">Code (empty = auto REC-xxxx)</label>
+            <input id="recCodeInput" type="text" placeholder="e.g. LTR-001" />
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--muted)">Type</label>
+            <select id="recTypeInput">
+              <option value="letter">letter</option>
+              <option value="form">form</option>
+              <option value="item">item</option>
+              <option value="person">person</option>
+              <option value="site">site</option>
+              <option value="unit">unit</option>
+              <option value="phrase">phrase</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label style="font-size: 11px; color: var(--muted)">Language</label>
+            <select id="recLangInput">
+              <option value="mixed">mixed</option>
+              <option value="am">am</option>
+              <option value="en">en</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--muted)">Tags (comma-separated)</label>
+            <input id="recTagsInput" type="text" placeholder="verified, warehouse" />
+          </div>
+        </div>
+        <div>
+          <label style="font-size: 11px; color: var(--muted)">Verified Text (human-typed or pasted, required)</label>
+          <textarea id="recTextInput" rows="5" placeholder="Exact human-verified Amharic/English text..."></textarea>
+        </div>
+        <div class="grid-2">
+          <input id="recRefNoInput" type="text" placeholder="Field: refNo" />
+          <input id="recDateInput" type="text" placeholder="Field: date (e.g. 13/01/33)" />
+          <input id="recSenderInput" type="text" placeholder="Field: sender" />
+          <input id="recReceiverInput" type="text" placeholder="Field: receiver" />
+          <input id="recSiteInput" type="text" placeholder="Field: site" />
+          <input id="recAliasesInput" type="text" placeholder="Aliases (; separated)" />
+        </div>
+        <div>
+          <label style="font-size: 11px; color: var(--muted)">Attach Reference Images (optional, no OCR run)</label>
+          <input id="recImagesInput" type="file" accept=".jpg,.jpeg,.png,.webp" multiple style="font-size: 12px; color: var(--muted)" />
+          <div id="recExistingThumbs" class="thumbs-row"></div>
+        </div>
+        <div id="dialogErrorBox" class="status-box error"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px">
+          <button id="cancelDialogBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="saveDialogBtn" class="btn btn-ok" type="button">Save Record</button>
+        </div>
+      </div>
+    </dialog>
+
     <script>
       const apiKeyControls = document.getElementById('apiKeyControls');
       const apiKeyInput = document.getElementById('apiKeyInput');
       const toggleKeyBtn = document.getElementById('toggleKeyBtn');
       const healthBadge = document.getElementById('healthBadge');
+      const trainingCountBadge = document.getElementById('trainingCountBadge');
+      const exportTrainingBtn = document.getElementById('exportTrainingBtn');
+
       const dropzone = document.getElementById('dropzone');
       const fileInput = document.getElementById('fileInput');
       const fileListEl = document.getElementById('fileList');
-      const aiFallbackToggle = document.getElementById('aiFallbackToggle');
-      const aiToggleLabel = document.getElementById('aiToggleLabel');
-      const aiToggleDesc = document.getElementById('aiToggleDesc');
       const languageHintsEl = document.getElementById('languageHints');
       const submitBtn = document.getElementById('submitBtn');
       const statusBox = document.getElementById('statusBox');
+
+      const openNewRecordBtn = document.getElementById('openNewRecordBtn');
+      const seedMasterBtn = document.getElementById('seedMasterBtn');
+      const libTypeFilter = document.getElementById('libTypeFilter');
+      const libLangFilter = document.getElementById('libLangFilter');
+      const libSearchInput = document.getElementById('libSearchInput');
+      const libSearchBtn = document.getElementById('libSearchBtn');
+      const masterStatusBox = document.getElementById('masterStatusBox');
+      const libSummaryText = document.getElementById('libSummaryText');
+      const masterListEl = document.getElementById('masterList');
+
+      const importFileInput = document.getElementById('importFileInput');
+      const previewImportBtn = document.getElementById('previewImportBtn');
+      const importWizardStep2 = document.getElementById('importWizardStep2');
+      const importPreviewMeta = document.getElementById('importPreviewMeta');
+      const importPreviewTableWrap = document.getElementById('importPreviewTableWrap');
+      const impDefaultType = document.getElementById('impDefaultType');
+      const impDefaultLang = document.getElementById('impDefaultLang');
+      const impCodeCol = document.getElementById('impCodeCol');
+      const impAliasesCol = document.getElementById('impAliasesCol');
+      const impColumnList = document.getElementById('impColumnList');
+      const impRefNoCol = document.getElementById('impRefNoCol');
+      const impDateCol = document.getElementById('impDateCol');
+      const impSenderCol = document.getElementById('impSenderCol');
+      const impSiteCol = document.getElementById('impSiteCol');
+      const impUnitCol = document.getElementById('impUnitCol');
+      const impTagsInput = document.getElementById('impTagsInput');
+      const commitImportBtn = document.getElementById('commitImportBtn');
+
       const recentListEl = document.getElementById('recentList');
       const refreshRecentBtn = document.getElementById('refreshRecentBtn');
       const docBadgesEl = document.getElementById('docBadges');
@@ -634,33 +885,36 @@
       const pagesGrid = document.getElementById('pagesGrid');
       const copyBtn = document.getElementById('copyBtn');
       const downloadBtn = document.getElementById('downloadBtn');
+      const verifyMasterBtn = document.getElementById('verifyMasterBtn');
+      const masterVerifySummaryEl = document.getElementById('masterVerifySummary');
+      const masterVerifyBodyEl = document.getElementById('masterVerifyBody');
+
+      const recordDialog = document.getElementById('recordDialog');
+      const dialogTitle = document.getElementById('dialogTitle');
+      const recCodeInput = document.getElementById('recCodeInput');
+      const recTypeInput = document.getElementById('recTypeInput');
+      const recLangInput = document.getElementById('recLangInput');
+      const recTagsInput = document.getElementById('recTagsInput');
+      const recTextInput = document.getElementById('recTextInput');
+      const recRefNoInput = document.getElementById('recRefNoInput');
+      const recDateInput = document.getElementById('recDateInput');
+      const recSenderInput = document.getElementById('recSenderInput');
+      const recReceiverInput = document.getElementById('recReceiverInput');
+      const recSiteInput = document.getElementById('recSiteInput');
+      const recAliasesInput = document.getElementById('recAliasesInput');
+      const recImagesInput = document.getElementById('recImagesInput');
+      const recExistingThumbs = document.getElementById('recExistingThumbs');
+      const dialogErrorBox = document.getElementById('dialogErrorBox');
+      const cancelDialogBtn = document.getElementById('cancelDialogBtn');
+      const saveDialogBtn = document.getElementById('saveDialogBtn');
 
       const STORAGE_KEY = 'ocr_t_api_key';
-      const AI_TOGGLE_KEY = 'ocr_t_ai_fallback';
       let requiresApiKey = true;
       let selectedFiles = [];
       let activeDocId = null;
       let activeObjectUrls = [];
-
-      function updateAiToggleLabel() {
-        const enabled = aiFallbackToggle.checked;
-        aiToggleLabel.textContent = enabled
-          ? 'ON — Local first (0 tokens) → AI only if needed'
-          : 'OFF — 100% Local Only (0 tokens)';
-        aiToggleDesc.textContent = enabled
-          ? 'Digital PDFs & clear printed text stay local; AI runs only on failed/handwritten pages.'
-          : 'Never calls AI. Uses only local PDF text layer and local Tesseract (eng + amh).';
-      }
-
-      const savedToggle = localStorage.getItem(AI_TOGGLE_KEY);
-      if (savedToggle !== null) {
-        aiFallbackToggle.checked = savedToggle === 'true';
-      }
-      updateAiToggleLabel();
-      aiFallbackToggle.addEventListener('change', () => {
-        localStorage.setItem(AI_TOGGLE_KEY, String(aiFallbackToggle.checked));
-        updateAiToggleLabel();
-      });
+      let stagedImportPreview = null;
+      let editingRecordId = null;
 
       apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || '';
       apiKeyInput.addEventListener('input', () => {
@@ -679,19 +933,20 @@
 
       function showStatus(msg, isError = false) {
         statusBox.textContent = msg;
-        statusBox.className = isError
-          ? 'status-box visible error'
-          : 'status-box visible';
+        statusBox.className = isError ? 'status-box visible error' : 'status-box visible';
       }
 
       function hideStatus() {
         statusBox.className = 'status-box';
       }
 
+      function showMasterStatus(message, isError = false) {
+        masterStatusBox.textContent = message;
+        masterStatusBox.className = isError ? 'status-box visible error' : 'status-box visible';
+      }
+
       function clearObjectUrls() {
-        for (const url of activeObjectUrls) {
-          URL.revokeObjectURL(url);
-        }
+        for (const url of activeObjectUrls) URL.revokeObjectURL(url);
         activeObjectUrls = [];
       }
 
@@ -729,6 +984,53 @@
         }
       }
 
+      async function apiFetch(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        if (requiresApiKey) {
+          const key = getApiKey();
+          if (!key) {
+            throw new Error('Please enter your x-api-key in the top right bar (see API_KEY in .env).');
+          }
+          headers.set('x-api-key', key);
+        }
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          requiresApiKey = true;
+          apiKeyControls.style.display = 'flex';
+          throw new Error('Unauthorized (401): check that x-api-key matches API_KEY in .env.');
+        }
+        return res;
+      }
+
+      async function loadTrainingStats() {
+        if (requiresApiKey && !getApiKey()) return;
+        try {
+          const res = await apiFetch('/export/training-data/stats');
+          if (!res.ok) return;
+          const data = await res.json();
+          trainingCountBadge.textContent = `Verified samples: ${data.totalSamples ?? 0}`;
+        } catch {
+          // ignore
+        }
+      }
+
+      exportTrainingBtn.addEventListener('click', async () => {
+        try {
+          const res = await apiFetch('/export/training-data?format=jsonl');
+          if (!res.ok) throw new Error(`Export failed (${res.status})`);
+          const text = await res.text();
+          const blob = new Blob([text], { type: 'application/x-ndjson;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'verified-training-data.jsonl';
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          showStatus(err instanceof Error ? err.message : String(err), true);
+        }
+      });
+
       function renderFileList() {
         fileListEl.innerHTML = '';
         submitBtn.disabled = selectedFiles.length === 0;
@@ -763,31 +1065,24 @@
         e.preventDefault();
         dropzone.classList.add('dragover');
       });
-      dropzone.addEventListener('dragleave', () => {
-        dropzone.classList.remove('dragover');
-      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropzone.classList.remove('dragover');
         setFiles(e.dataTransfer.files);
       });
 
-      async function apiFetch(url, options = {}) {
-        const headers = new Headers(options.headers || {});
-        if (requiresApiKey) {
-          const key = getApiKey();
-          if (!key) {
-            throw new Error('Please enter your x-api-key in the top right bar (see API_KEY in .env).');
-          }
-          headers.set('x-api-key', key);
+      async function loadImageUrl(url, imgEl) {
+        try {
+          const res = await apiFetch(url);
+          if (!res.ok) return;
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          activeObjectUrls.push(objUrl);
+          imgEl.src = objUrl;
+        } catch {
+          imgEl.alt = 'Preview unavailable';
         }
-        const res = await fetch(url, { ...options, headers });
-        if (res.status === 401) {
-          requiresApiKey = true;
-          apiKeyControls.style.display = 'flex';
-          throw new Error('Unauthorized (401): check that x-api-key matches API_KEY in .env.');
-        }
-        return res;
       }
 
       async function loadRecent() {
@@ -808,8 +1103,7 @@
           for (const doc of data.items) {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className =
-              doc.id === activeDocId ? 'recent-item active' : 'recent-item';
+            btn.className = doc.id === activeDocId ? 'recent-item active' : 'recent-item';
             const title = document.createElement('div');
             title.style.fontSize = '12px';
             title.style.fontWeight = '600';
@@ -821,22 +1115,483 @@
             btn.addEventListener('click', () => loadDocument(doc.id));
             recentListEl.appendChild(btn);
           }
-        } catch (err) {
-          // Ignore silent recent refresh errors until user interacts
+        } catch {
+          // ignore
         }
       }
 
-      async function loadPageImage(docId, pageNumber, imgEl) {
-        try {
-          const res = await apiFetch(`/documents/${docId}/pages/${pageNumber}/image`);
-          if (!res.ok) return;
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          activeObjectUrls.push(url);
-          imgEl.src = url;
-        } catch {
-          imgEl.alt = 'Preview unavailable';
+      async function loadMasterLibrary() {
+        if (requiresApiKey && !getApiKey()) return;
+        const params = new URLSearchParams();
+        if (libTypeFilter.value) params.set('type', libTypeFilter.value);
+        if (libLangFilter.value) params.set('language', libLangFilter.value);
+        if (libSearchInput.value.trim()) params.set('q', libSearchInput.value.trim());
+        params.set('limit', '100');
+
+        const res = await apiFetch(`/master/records?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.items || [];
+        libSummaryText.textContent = `Showing ${items.length} of ${data.total} filtered (${data.libraryTotal} total records)`;
+        masterListEl.innerHTML = '';
+
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.fontSize = '12px';
+          empty.style.color = 'var(--muted)';
+          empty.textContent = 'No master records match the current filter.';
+          masterListEl.appendChild(empty);
+          return;
         }
+
+        for (const rec of items) {
+          const row = document.createElement('div');
+          row.className = 'recent-item';
+          row.style.cursor = 'default';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.alignItems = 'center';
+          top.style.gap = '6px';
+
+          const left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.flexWrap = 'wrap';
+          left.style.gap = '4px';
+          left.style.alignItems = 'center';
+
+          const codeEl = document.createElement('strong');
+          codeEl.style.fontSize = '12px';
+          codeEl.textContent = rec.code;
+          left.append(
+            codeEl,
+            createBadge(rec.type),
+            createBadge(rec.language),
+            createBadge(rec.source),
+          );
+          if (rec.sourceImages?.length) {
+            left.appendChild(createBadge(`${rec.sourceImages.length} img`, 'ok'));
+          }
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '4px';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-secondary';
+          editBtn.style.padding = '3px 7px';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => openRecordDialog(rec));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-secondary';
+          delBtn.style.padding = '3px 7px';
+          delBtn.textContent = 'Del';
+          delBtn.addEventListener('click', async () => {
+            await apiFetch(`/master/records/${rec.id}`, { method: 'DELETE' });
+            showMasterStatus(`Deleted ${rec.code}.`);
+            await loadMasterLibrary();
+            if (fullTextArea.value) await verifyAgainstMaster(fullTextArea.value);
+          });
+
+          actions.append(editBtn, delBtn);
+          top.append(left, actions);
+
+          const txt = document.createElement('div');
+          txt.style.fontSize = '12px';
+          txt.style.color = 'var(--muted)';
+          txt.style.marginTop = '4px';
+          txt.style.whiteSpace = 'nowrap';
+          txt.style.overflow = 'hidden';
+          txt.style.textOverflow = 'ellipsis';
+          txt.textContent = rec.verifiedText;
+
+          row.append(top, txt);
+          masterListEl.appendChild(row);
+        }
+      }
+
+      async function openRecordDialog(rec = null) {
+        editingRecordId = rec ? rec.id : null;
+        dialogTitle.textContent = rec ? `Edit Master Record (${rec.code})` : 'Add Master Library Record';
+        dialogErrorBox.className = 'status-box error';
+        recCodeInput.value = rec?.code || '';
+        recTypeInput.value = rec?.type || 'letter';
+        recLangInput.value = rec?.language || 'mixed';
+        recTagsInput.value = (rec?.tags || []).join(', ');
+        recTextInput.value = rec?.verifiedText || '';
+        const f = rec?.fields || {};
+        recRefNoInput.value = f.refNo || '';
+        recDateInput.value = f.date || '';
+        recSenderInput.value = f.sender || '';
+        recReceiverInput.value = f.receiver || '';
+        recSiteInput.value = f.site || '';
+        recAliasesInput.value = (rec?.aliases || []).join('; ');
+        recImagesInput.value = '';
+        recExistingThumbs.innerHTML = '';
+
+        if (rec?.sourceImages?.length) {
+          for (const img of rec.sourceImages) {
+            const thumb = document.createElement('img');
+            thumb.alt = img.filename;
+            recExistingThumbs.appendChild(thumb);
+            void loadImageUrl(`/master/records/${rec.id}/images/${img.id}`, thumb);
+          }
+        }
+        recordDialog.showModal();
+      }
+
+      openNewRecordBtn.addEventListener('click', () => openRecordDialog(null));
+      cancelDialogBtn.addEventListener('click', () => recordDialog.close());
+
+      saveDialogBtn.addEventListener('click', async () => {
+        dialogErrorBox.className = 'status-box error';
+        const verifiedText = recTextInput.value.trim();
+        if (!verifiedText) {
+          dialogErrorBox.textContent = 'Verified Text is required.';
+          dialogErrorBox.className = 'status-box visible error';
+          return;
+        }
+        const fields = {};
+        if (recRefNoInput.value.trim()) fields.refNo = recRefNoInput.value.trim();
+        if (recDateInput.value.trim()) fields.date = recDateInput.value.trim();
+        if (recSenderInput.value.trim()) fields.sender = recSenderInput.value.trim();
+        if (recReceiverInput.value.trim()) fields.receiver = recReceiverInput.value.trim();
+        if (recSiteInput.value.trim()) fields.site = recSiteInput.value.trim();
+
+        saveDialogBtn.disabled = true;
+        try {
+          if (editingRecordId) {
+            const res = await apiFetch(`/master/records/${editingRecordId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...(recCodeInput.value.trim() ? { code: recCodeInput.value.trim() } : {}),
+                type: recTypeInput.value,
+                language: recLangInput.value,
+                verifiedText,
+                fields,
+                aliases: recAliasesInput.value,
+                tags: recTagsInput.value,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || `Update failed (${res.status})`);
+
+            if (recImagesInput.files?.length) {
+              const imgForm = new FormData();
+              for (const f of recImagesInput.files) imgForm.append('images', f);
+              const imgRes = await apiFetch(`/master/records/${editingRecordId}/images`, {
+                method: 'POST',
+                body: imgForm,
+              });
+              if (!imgRes.ok) {
+                const imgErr = await imgRes.json();
+                throw new Error(imgErr.message || 'Image attach failed');
+              }
+            }
+            showMasterStatus(`Updated ${data.code}.`);
+          } else {
+            const form = new FormData();
+            if (recCodeInput.value.trim()) form.append('code', recCodeInput.value.trim());
+            form.append('type', recTypeInput.value);
+            form.append('language', recLangInput.value);
+            form.append('verifiedText', verifiedText);
+            form.append('fields', JSON.stringify(fields));
+            form.append('aliases', recAliasesInput.value);
+            form.append('tags', recTagsInput.value);
+            form.append('source', 'manual');
+            for (const f of recImagesInput.files || []) form.append('images', f);
+
+            const res = await apiFetch('/master/records', { method: 'POST', body: form });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || `Create failed (${res.status})`);
+            showMasterStatus(`Added ${data.code} to Master Library.`);
+          }
+          recordDialog.close();
+          await loadMasterLibrary();
+          if (fullTextArea.value) await verifyAgainstMaster(fullTextArea.value);
+        } catch (err) {
+          dialogErrorBox.textContent = err instanceof Error ? err.message : String(err);
+          dialogErrorBox.className = 'status-box visible error';
+        } finally {
+          saveDialogBtn.disabled = false;
+        }
+      });
+
+      function populateColumnSelect(selectEl, headers, selected, keepFirst) {
+        const firstOpt = selectEl.options[0]?.cloneNode(true);
+        selectEl.innerHTML = '';
+        if (keepFirst && firstOpt) selectEl.appendChild(firstOpt);
+        for (const h of headers) {
+          const opt = document.createElement('option');
+          opt.value = h;
+          opt.textContent = h;
+          if (selected && selected === h) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      }
+
+      previewImportBtn.addEventListener('click', async () => {
+        const file = importFileInput.files?.[0];
+        if (!file) {
+          showMasterStatus('Choose a CSV, TSV, XLSX, JSON, TXT, or text PDF first.', true);
+          return;
+        }
+        previewImportBtn.disabled = true;
+        try {
+          const form = new FormData();
+          form.append('file', file);
+          const res = await apiFetch('/master/import/preview', { method: 'POST', body: form });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || `Preview failed (${res.status})`);
+
+          stagedImportPreview = data;
+          importWizardStep2.style.display = 'flex';
+          importPreviewMeta.textContent = `${data.filename} (${data.format.toUpperCase()}) • ${data.totalRows} rows • showing first ${data.previewRows.length}`;
+
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const hr = document.createElement('tr');
+          for (const h of data.headers) {
+            const th = document.createElement('th');
+            th.textContent = h;
+            hr.appendChild(th);
+          }
+          thead.appendChild(hr);
+          const tbody = document.createElement('tbody');
+          for (const row of data.previewRows) {
+            const tr = document.createElement('tr');
+            for (const h of data.headers) {
+              const td = document.createElement('td');
+              td.textContent = row[h] || '';
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+          table.append(thead, tbody);
+          importPreviewTableWrap.innerHTML = '';
+          importPreviewTableWrap.appendChild(table);
+
+          const m = data.suggestedMapping || {};
+          populateColumnSelect(impCodeCol, data.headers, m.codeColumn, true);
+          populateColumnSelect(impAliasesCol, data.headers, m.aliasesColumn, true);
+          populateColumnSelect(impRefNoCol, data.headers, m.fieldsMap?.refNo, true);
+          populateColumnSelect(impDateCol, data.headers, m.fieldsMap?.date, true);
+          populateColumnSelect(impSenderCol, data.headers, m.fieldsMap?.sender, true);
+          populateColumnSelect(impSiteCol, data.headers, m.fieldsMap?.site, true);
+          populateColumnSelect(impUnitCol, data.headers, m.fieldsMap?.unit, true);
+
+          impColumnList.innerHTML = '';
+          for (const h of data.headers) {
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.alignItems = 'center';
+            row.style.justifyContent = 'space-between';
+            row.style.gap = '6px';
+            row.style.fontSize = '12px';
+
+            const label = document.createElement('label');
+            label.style.display = 'flex';
+            label.style.alignItems = 'center';
+            label.style.gap = '6px';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.dataset.colName = h;
+            cb.checked = (m.verifiedTextColumns || []).includes(h);
+            const span = document.createElement('span');
+            span.textContent = h;
+            label.append(cb, span);
+
+            const langSel = document.createElement('select');
+            langSel.dataset.colLang = h;
+            langSel.style.width = '90px';
+            langSel.style.padding = '3px 6px';
+            langSel.style.fontSize = '11px';
+            for (const l of ['mixed', 'am', 'en']) {
+              const opt = document.createElement('option');
+              opt.value = l;
+              opt.textContent = l;
+              if ((m.languageByColumn?.[h] || 'mixed') === l) opt.selected = true;
+              langSel.appendChild(opt);
+            }
+            row.append(label, langSel);
+            impColumnList.appendChild(row);
+          }
+        } catch (err) {
+          showMasterStatus(err instanceof Error ? err.message : String(err), true);
+        } finally {
+          previewImportBtn.disabled = false;
+        }
+      });
+
+      commitImportBtn.addEventListener('click', async () => {
+        if (!stagedImportPreview) return;
+        const verifiedTextColumns = Array.from(
+          impColumnList.querySelectorAll('input[type="checkbox"]:checked'),
+        ).map((el) => el.dataset.colName);
+        if (verifiedTextColumns.length === 0) {
+          showMasterStatus('Select at least one column for verifiedText.', true);
+          return;
+        }
+        const languageByColumn = {};
+        for (const sel of impColumnList.querySelectorAll('select[data-col-lang]')) {
+          languageByColumn[sel.dataset.colLang] = sel.value;
+        }
+        const fieldsMap = {};
+        if (impRefNoCol.value) fieldsMap.refNo = impRefNoCol.value;
+        if (impDateCol.value) fieldsMap.date = impDateCol.value;
+        if (impSenderCol.value) fieldsMap.sender = impSenderCol.value;
+        if (impSiteCol.value) fieldsMap.site = impSiteCol.value;
+        if (impUnitCol.value) fieldsMap.unit = impUnitCol.value;
+
+        commitImportBtn.disabled = true;
+        try {
+          const res = await apiFetch('/master/import/commit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              importId: stagedImportPreview.importId,
+              defaultType: impDefaultType.value,
+              defaultLanguage: impDefaultLang.value,
+              tags: impTagsInput.value,
+              mapping: {
+                ...(impCodeCol.value ? { codeColumn: impCodeCol.value } : {}),
+                ...(impAliasesCol.value ? { aliasesColumn: impAliasesCol.value } : {}),
+                verifiedTextColumns,
+                fieldsMap,
+                languageByColumn,
+              },
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || `Import failed (${res.status})`);
+          showMasterStatus(
+            `Imported ${data.importedCount} records (${data.skippedCount} skipped) from ${data.filename}.`,
+          );
+          importWizardStep2.style.display = 'none';
+          importFileInput.value = '';
+          stagedImportPreview = null;
+          await loadMasterLibrary();
+          if (fullTextArea.value) await verifyAgainstMaster(fullTextArea.value);
+        } catch (err) {
+          showMasterStatus(err instanceof Error ? err.message : String(err), true);
+        } finally {
+          commitImportBtn.disabled = false;
+        }
+      });
+
+      seedMasterBtn.addEventListener('click', async () => {
+        seedMasterBtn.disabled = true;
+        try {
+          const res = await apiFetch('/master/seed', { method: 'POST' });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'Seed failed');
+          showMasterStatus(`Loaded ${data.importedCount ?? 0} starter vocabulary records.`);
+          await loadMasterLibrary();
+          if (fullTextArea.value) await verifyAgainstMaster(fullTextArea.value);
+        } catch (err) {
+          showMasterStatus(err instanceof Error ? err.message : String(err), true);
+        } finally {
+          seedMasterBtn.disabled = false;
+        }
+      });
+
+      libTypeFilter.addEventListener('change', () => loadMasterLibrary());
+      libLangFilter.addEventListener('change', () => loadMasterLibrary());
+      libSearchBtn.addEventListener('click', () => loadMasterLibrary());
+
+      async function verifyAgainstMaster(text) {
+        masterVerifySummaryEl.innerHTML = '';
+        if (!text || !text.trim()) {
+          masterVerifyBodyEl.textContent = 'No extracted text available to check.';
+          return;
+        }
+        const res = await apiFetch('/master/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, topK: 3 }),
+        });
+        if (!res.ok) {
+          masterVerifyBodyEl.textContent = `Master verification unavailable (${res.status}).`;
+          return;
+        }
+        const report = await res.json();
+        if (report.totalEntriesIndexed === 0) {
+          masterVerifyBodyEl.textContent = 'Add records to Master Library to cross-check extracted text.';
+          return;
+        }
+        masterVerifySummaryEl.appendChild(createBadge(`Checked: ${report.summary.totalLines} lines`));
+        masterVerifySummaryEl.appendChild(createBadge(`Matched: ${report.summary.matched}`, 'ok'));
+        masterVerifySummaryEl.appendChild(createBadge(`Partial: ${report.summary.partial}`, 'warn'));
+        masterVerifySummaryEl.appendChild(createBadge(`Unmatched: ${report.summary.unmatched}`, report.summary.unmatched > 0 ? 'err' : 'ok'));
+
+        const wrap = document.createElement('div');
+        wrap.style.display = 'flex';
+        wrap.style.flexDirection = 'column';
+        wrap.style.gap = '8px';
+
+        if (report.documentMatches?.length) {
+          const docBox = document.createElement('div');
+          docBox.style.border = '1px solid var(--ok)';
+          docBox.style.borderRadius = '8px';
+          docBox.style.padding = '10px 12px';
+          docBox.style.background = 'rgba(34, 197, 94, 0.08)';
+          const heading = document.createElement('div');
+          heading.style.fontWeight = '700';
+          heading.style.marginBottom = '6px';
+          heading.textContent = 'Candidate Master Matches (Preview)';
+          docBox.appendChild(heading);
+
+          for (const dm of report.documentMatches) {
+            const row = document.createElement('div');
+            row.style.fontSize = '12px';
+            row.style.marginBottom = '4px';
+            row.appendChild(createBadge(`${dm.score}%`, 'ok'));
+            const span = document.createElement('span');
+            span.style.marginLeft = '6px';
+            span.textContent = dm.entry.text;
+            row.appendChild(span);
+            docBox.appendChild(row);
+          }
+          wrap.appendChild(docBox);
+        }
+
+        for (const r of report.results || []) {
+          const item = document.createElement('div');
+          item.style.border = '1px solid var(--border)';
+          item.style.borderRadius = '8px';
+          item.style.padding = '8px 10px';
+          item.style.background = 'var(--bg)';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.gap = '8px';
+          top.style.flexWrap = 'wrap';
+
+          const lineEl = document.createElement('strong');
+          lineEl.textContent = `${r.lineNumber}. ${r.extractedLine}`;
+          const tone = r.status === 'MATCHED' ? 'ok' : r.status === 'PARTIAL_MATCH' ? 'warn' : 'err';
+          top.append(lineEl, createBadge(`${r.status} (${r.bestScore}%)`, tone));
+          item.appendChild(top);
+
+          if (r.bestMatch) {
+            const detail = document.createElement('div');
+            detail.style.fontSize = '11px';
+            detail.style.color = 'var(--muted)';
+            detail.style.marginTop = '4px';
+            detail.textContent = `Master: ${r.bestMatch.entry.text}`;
+            item.appendChild(detail);
+          }
+          wrap.appendChild(item);
+        }
+
+        masterVerifyBodyEl.innerHTML = '';
+        masterVerifyBodyEl.appendChild(wrap);
       }
 
       async function loadDocument(docId) {
@@ -847,9 +1602,7 @@
           apiFetch(`/documents/${docId}`),
           apiFetch(`/documents/${docId}/text`),
         ]);
-        if (!docRes.ok) {
-          throw new Error(`Failed to fetch document (${docRes.status})`);
-        }
+        if (!docRes.ok) throw new Error(`Failed to fetch document (${docRes.status})`);
 
         const doc = await docRes.json();
         const plainText = textRes.ok ? await textRes.text() : '';
@@ -864,9 +1617,6 @@
           ),
         );
         docBadgesEl.appendChild(createBadge(`Review: ${doc.review}`));
-        if (doc.routingInfo?.mode) {
-          docBadgesEl.appendChild(createBadge(`Routing: ${doc.routingInfo.mode}`));
-        }
         for (const flag of latestExt?.flags || []) {
           docBadgesEl.appendChild(createBadge(flag, 'warn'));
         }
@@ -878,59 +1628,37 @@
         downloadBtn.disabled = !plainText;
 
         pagesGrid.innerHTML = '';
-        const routingPages = doc.routingInfo?.pages || [];
 
         for (const page of doc.pages || []) {
           const extPage = extPages.find((p) => p.pageNumber === page.number);
-          const routeMeta = routingPages.find((p) => p.pageNumber === page.number)?.routing;
+          const rawOcr = extPage?.text || '';
 
           const card = document.createElement('div');
           card.className = 'page-card';
 
           const head = document.createElement('div');
           head.className = 'page-card-head';
-
           const left = document.createElement('span');
           left.textContent = `Page ${page.number}`;
-
           const right = document.createElement('div');
           right.style.display = 'flex';
           right.style.flexWrap = 'wrap';
           right.style.gap = '6px';
-          right.appendChild(createBadge(page.source === 'PDF_TEXT_LAYER' ? 'pdf_text_layer' : `ocr:${page.provider || 'unknown'}`));
-          right.appendChild(createBadge(`kind:${String(page.kind).toLowerCase()}`));
-          if (page.languages?.length) {
-            right.appendChild(createBadge(`lang:${page.languages.join(',')}`));
-          }
-          if (page.legibility) {
-            right.appendChild(
-              createBadge(
-                `legibility:${page.legibility}`,
-                page.legibility === 'clear' ? 'ok' : 'warn',
-              ),
-            );
-          }
-          if (routeMeta?.escalated) {
-            right.appendChild(
-              createBadge(`escalated (${routeMeta.escalationReason || 'fallback'})`, 'warn'),
-            );
-          }
-          if (typeof page.latencyMs === 'number' && page.latencyMs > 0) {
-            right.appendChild(createBadge(`${page.latencyMs} ms`));
-          }
-          const tokens = page.usage?.totalTokens;
           right.appendChild(
             createBadge(
-              typeof tokens === 'number' && tokens > 0
-                ? `${tokens} tokens`
-                : '0 tokens (local)',
-              typeof tokens === 'number' && tokens > 0 ? 'warn' : 'ok',
+              page.source === 'PDF_TEXT_LAYER'
+                ? 'pdf_text_layer'
+                : `ocr:${page.provider || 'unknown'}`,
             ),
           );
-          for (const f of page.flags || []) {
-            right.appendChild(createBadge(f, 'warn'));
+          right.appendChild(createBadge(`kind:${String(page.kind).toLowerCase()}`));
+          if (page.languages?.length) right.appendChild(createBadge(`lang:${page.languages.join(',')}`));
+          if (page.legibility) {
+            right.appendChild(
+              createBadge(`legibility:${page.legibility}`, page.legibility === 'clear' ? 'ok' : 'warn'),
+            );
           }
-
+          for (const f of page.flags || []) right.appendChild(createBadge(f, 'warn'));
           head.append(left, right);
 
           const body = document.createElement('div');
@@ -941,23 +1669,160 @@
           const img = document.createElement('img');
           img.alt = `Page ${page.number}`;
           imgWrap.appendChild(img);
-          void loadPageImage(doc.id, page.number, img);
+          void loadImageUrl(`/documents/${doc.id}/pages/${page.number}/image`, img);
 
+          const rightCol = document.createElement('div');
+          const split = document.createElement('div');
+          split.className = 'page-split';
+
+          const ocrBox = document.createElement('div');
+          const ocrLabel = document.createElement('div');
+          ocrLabel.style.fontSize = '11px';
+          ocrLabel.style.color = 'var(--muted)';
+          ocrLabel.style.marginBottom = '4px';
+          ocrLabel.textContent = 'Raw OCR Output (Never Overwritten)';
           const pre = document.createElement('pre');
           pre.className = 'page-text';
-          pre.textContent = extPage?.text || '(empty text)';
+          pre.textContent = rawOcr || '(empty text)';
+          ocrBox.append(ocrLabel, pre);
 
-          body.append(imgWrap, pre);
+          const verBox = document.createElement('div');
+          const verLabel = document.createElement('div');
+          verLabel.style.fontSize = '11px';
+          verLabel.style.color = 'var(--accent)';
+          verLabel.style.marginBottom = '4px';
+          verLabel.textContent = 'Verified Text (Editable)';
+          const verInput = document.createElement('textarea');
+          verInput.className = 'verified-textarea';
+          verInput.value = rawOcr;
+          verBox.append(verLabel, verInput);
+
+          split.append(ocrBox, verBox);
+
+          const metaGrid = document.createElement('div');
+          metaGrid.className = 'grid-2';
+          metaGrid.style.marginTop = '8px';
+
+          const fType = document.createElement('select');
+          fType.innerHTML =
+            '<option value="letter">letter</option><option value="form">form</option><option value="item">item</option><option value="person">person</option><option value="site">site</option>';
+          const fLang = document.createElement('select');
+          fLang.innerHTML =
+            '<option value="mixed">mixed</option><option value="am">am</option><option value="en">en</option>';
+          const fCode = document.createElement('input');
+          fCode.type = 'text';
+          fCode.placeholder = 'Master code (optional auto)';
+          const fRef = document.createElement('input');
+          fRef.type = 'text';
+          fRef.placeholder = 'Ref No / Date (optional)';
+          const fSender = document.createElement('input');
+          fSender.type = 'text';
+          fSender.placeholder = 'Sender (optional)';
+          const fSite = document.createElement('input');
+          fSite.type = 'text';
+          fSite.placeholder = 'Site / Receiver (optional)';
+          metaGrid.append(fType, fLang, fCode, fRef, fSender, fSite);
+
+          const actionsRow = document.createElement('div');
+          actionsRow.style.display = 'flex';
+          actionsRow.style.flexWrap = 'wrap';
+          actionsRow.style.gap = '8px';
+          actionsRow.style.marginTop = '8px';
+          actionsRow.style.alignItems = 'center';
+
+          const saveCorrBtn = document.createElement('button');
+          saveCorrBtn.type = 'button';
+          saveCorrBtn.className = 'btn btn-secondary';
+          saveCorrBtn.textContent = 'Save correction';
+
+          const addMasterBtn = document.createElement('button');
+          addMasterBtn.type = 'button';
+          addMasterBtn.className = 'btn btn-ok';
+          addMasterBtn.textContent = 'Add to Master Library';
+
+          const pageMsg = document.createElement('span');
+          pageMsg.style.fontSize = '11px';
+          pageMsg.style.color = 'var(--muted)';
+
+          saveCorrBtn.addEventListener('click', async () => {
+            const verifiedText = verInput.value.trim();
+            if (!verifiedText) {
+              pageMsg.textContent = 'Enter verified text before saving.';
+              return;
+            }
+            saveCorrBtn.disabled = true;
+            try {
+              const fields = {};
+              if (fRef.value.trim()) fields.refNo = fRef.value.trim();
+              if (fSender.value.trim()) fields.sender = fSender.value.trim();
+              if (fSite.value.trim()) fields.site = fSite.value.trim();
+              const res = await apiFetch(
+                `/documents/${doc.id}/pages/${page.number}/correction`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    verifiedText,
+                    fields: Object.keys(fields).length ? fields : undefined,
+                  }),
+                },
+              );
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.message || `Save failed (${res.status})`);
+              pageMsg.textContent = `Saved correction #${data.totalSamples} to storage/verified/`;
+              await loadTrainingStats();
+            } catch (err) {
+              pageMsg.textContent = err instanceof Error ? err.message : String(err);
+            } finally {
+              saveCorrBtn.disabled = false;
+            }
+          });
+
+          addMasterBtn.addEventListener('click', async () => {
+            const verifiedText = verInput.value.trim();
+            if (!verifiedText) {
+              pageMsg.textContent = 'Enter verified text before adding to Master Library.';
+              return;
+            }
+            addMasterBtn.disabled = true;
+            try {
+              const fields = {};
+              if (fRef.value.trim()) fields.refNo = fRef.value.trim();
+              if (fSender.value.trim()) fields.sender = fSender.value.trim();
+              if (fSite.value.trim()) fields.site = fSite.value.trim();
+              const res = await apiFetch(
+                `/documents/${doc.id}/pages/${page.number}/add-to-master`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    ...(fCode.value.trim() ? { code: fCode.value.trim() } : {}),
+                    type: fType.value,
+                    language: fLang.value,
+                    verifiedText,
+                    fields,
+                  }),
+                },
+              );
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.message || `Add failed (${res.status})`);
+              pageMsg.textContent = `Added ${data.record.code} (from_correction) with page image to Master Library.`;
+              await loadMasterLibrary();
+            } catch (err) {
+              pageMsg.textContent = err instanceof Error ? err.message : String(err);
+            } finally {
+              addMasterBtn.disabled = false;
+            }
+          });
+
+          actionsRow.append(saveCorrBtn, addMasterBtn, pageMsg);
+          rightCol.append(split, metaGrid, actionsRow);
+          body.append(imgWrap, rightCol);
           card.append(head, body);
-          if (routeMeta?.fallbackError) {
-            const warn = document.createElement('div');
-            warn.className = 'warn-banner';
-            warn.textContent = `AI fallback failed (${routeMeta.fallbackError}) — showing local Tesseract result instead.`;
-            card.appendChild(warn);
-          }
           pagesGrid.appendChild(card);
         }
 
+        await verifyAgainstMaster(plainText);
         await loadRecent();
       }
 
@@ -967,9 +1832,7 @@
           const res = await apiFetch(`/documents/${docId}`);
           if (!res.ok) break;
           const doc = await res.json();
-          if (doc.status === 'DONE' || doc.status === 'FAILED') {
-            return doc;
-          }
+          if (doc.status === 'DONE' || doc.status === 'FAILED') return doc;
           showStatus(`Processing document ${docId.slice(0, 8)}... (${doc.status})`);
           await new Promise((r) => setTimeout(r, 900));
         }
@@ -980,38 +1843,24 @@
         if (selectedFiles.length === 0) return;
         submitBtn.disabled = true;
         hideStatus();
-
         try {
           const form = new FormData();
-          for (const file of selectedFiles) {
-            form.append('files', file);
-          }
+          for (const file of selectedFiles) form.append('files', file);
           form.append('profile', 'generic');
           form.append('languageHints', languageHintsEl.value);
+          form.append('routing', 'vlm_only');
+          form.append('provider', 'tesseract');
 
-          if (aiFallbackToggle.checked) {
-            form.append('routing', 'cascade');
-          } else {
-            form.append('routing', 'vlm_only');
-            form.append('provider', 'tesseract');
-          }
-
-          showStatus('Uploading and running OCR...');
-          const res = await apiFetch('/documents?wait=true', {
-            method: 'POST',
-            body: form,
-          });
+          showStatus('Uploading and running local OCR...');
+          const res = await apiFetch('/documents?wait=true', { method: 'POST', body: form });
           const payload = await res.json();
-          if (!res.ok) {
-            throw new Error(payload.message || `Upload failed (${res.status})`);
-          }
+          if (!res.ok) throw new Error(payload.message || `Upload failed (${res.status})`);
 
           let finalStatus = payload.status;
           if (finalStatus !== 'DONE' && finalStatus !== 'FAILED') {
             const settled = await pollUntilDone(payload.id);
             finalStatus = settled?.status || finalStatus;
           }
-
           await loadDocument(payload.id);
           if (finalStatus === 'FAILED') {
             showStatus(`Processing failed: ${payload.error || 'see details'}`, true);
@@ -1030,16 +1879,12 @@
         await navigator.clipboard.writeText(fullTextArea.value);
         const prev = copyBtn.textContent;
         copyBtn.textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.textContent = prev;
-        }, 1200);
+        setTimeout(() => (copyBtn.textContent = prev), 1200);
       });
 
       downloadBtn.addEventListener('click', () => {
         if (!fullTextArea.value) return;
-        const blob = new Blob([fullTextArea.value], {
-          type: 'text/plain;charset=utf-8',
-        });
+        const blob = new Blob([fullTextArea.value], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1048,13 +1893,21 @@
         URL.revokeObjectURL(url);
       });
 
+      verifyMasterBtn.addEventListener('click', () => {
+        verifyAgainstMaster(fullTextArea.value).catch((err) =>
+          showStatus(err instanceof Error ? err.message : String(err), true),
+        );
+      });
+
       refreshRecentBtn.addEventListener('click', () => {
         loadRecent().catch((err) =>
           showStatus(err instanceof Error ? err.message : String(err), true),
         );
       });
 
-      checkHealth().then(() => loadRecent());
+      checkHealth().then(() =>
+        Promise.all([loadRecent(), loadMasterLibrary(), loadTrainingStats()]),
+      );
     </script>
   </body>
 </html>

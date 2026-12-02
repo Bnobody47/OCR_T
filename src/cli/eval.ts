@@ -17,8 +17,6 @@ import { PdfService } from '../ingestion/pdf.service.js';
 import { OcrProviderRegistry } from '../ocr/ocr-provider.registry.js';
 import { OcrRouterService } from '../ocr/ocr-router.service.js';
 import { FakeOcrProvider } from '../ocr/providers/fake-ocr.provider.js';
-import { GeminiOcrProvider } from '../ocr/providers/gemini-ocr.provider.js';
-import { OpenAiOcrProvider } from '../ocr/providers/openai-ocr.provider.js';
 import { TesseractOcrProvider } from '../ocr/providers/tesseract-ocr.provider.js';
 import { PreprocessingService } from '../preprocessing/preprocessing.service.js';
 
@@ -143,9 +141,7 @@ async function main() {
   const preprocessing = new PreprocessingService(config);
   const registry = new OcrProviderRegistry(
     new FakeOcrProvider(),
-    new GeminiOcrProvider(config),
     new TesseractOcrProvider(config),
-    new OpenAiOcrProvider(config),
   );
   const router = new OcrRouterService(registry, preprocessing, config);
   const pdfService = new PdfService(config);

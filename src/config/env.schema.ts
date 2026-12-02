@@ -23,31 +23,22 @@ export const envSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
   JOB_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(120000),
 
-  OCR_PROVIDER: z
-    .enum([
-      'fake',
-      'gemini',
-      'tesseract',
-      'google_vision',
-      'openai',
-      'anthropic',
-    ])
-    .default('fake'),
+  OCR_PROVIDER: z.enum(['fake', 'tesseract']).default('fake'),
   OCR_ROUTING: z.enum(['vlm_only', 'cascade', 'compare']).default('vlm_only'),
   CASCADE_PRIMARY_PROVIDER: z.string().min(1).default('tesseract'),
-  CASCADE_FALLBACK_PROVIDER: z.string().min(1).default('openai'),
+  CASCADE_FALLBACK_PROVIDER: z.string().min(1).default('tesseract'),
   CASCADE_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(72),
   TESSDATA_DIR: z.string().min(1).default('./assets/tessdata'),
   REVIEW_POLICY: z.enum(['strict', 'balanced']).default('strict'),
 
-  GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().min(1).default('gemini-3.8-flash'),
-
-  OPENAI_API_KEY: z.string().optional().default(''),
-  OPENAI_BASE_URL: z.string().min(1).default('https://api.openai.com/v1'),
-  OPENAI_MODEL: z.string().min(1).default('gpt-5.4'),
-
   MAX_ITEM_QUANTITY: z.coerce.number().positive().default(1000000),
+
+  MATCH_THRESHOLD: z.coerce.number().min(0).max(100).default(85),
+  MATCH_MARGIN: z.coerce.number().min(0).max(100).default(10),
+  MIN_ANCHORS: z.coerce.number().int().min(1).max(20).default(3),
+  MATCH_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(55),
+  MATCH_MAX_NOISE_RATIO: z.coerce.number().min(0).max(1).default(0.18),
+  MATCH_MAX_FRAGMENT_RATIO: z.coerce.number().min(0).max(1).default(0.45),
 
   OBSERVE_APP_KEY: z.string().optional().default(''),
   OBSERVE_APP_SECRET: z.string().optional().default(''),

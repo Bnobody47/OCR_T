@@ -18,7 +18,6 @@ function makeConfig(overrides: Partial<EnvConfig> = {}) {
     CASCADE_PRIMARY_PROVIDER: 'tesseract',
     CASCADE_FALLBACK_PROVIDER: 'gemini',
     CASCADE_MIN_CONFIDENCE: 70,
-    GEMINI_API_KEY: 'test-key',
     ...overrides,
   };
   return {
@@ -164,9 +163,9 @@ describe('OcrRouterService cascade mode', () => {
         },
         transcribe: vi.fn(),
       },
-      fallback as never,
       primary as never,
     );
+    registry.register(fallback);
     const router = new OcrRouterService(
       registry,
       new PreprocessingService(cfg),
@@ -244,9 +243,9 @@ describe('OcrRouterService cascade mode', () => {
         },
         transcribe: vi.fn(),
       },
-      fallback as never,
       primary as never,
     );
+    registry.register(fallback);
     const router = new OcrRouterService(
       registry,
       new PreprocessingService(cfg),
@@ -295,7 +294,7 @@ describe('OcrRouterService cascade mode', () => {
       }),
     };
 
-    const cfg = makeConfig({ GEMINI_API_KEY: '' });
+    const cfg = makeConfig({ CASCADE_FALLBACK_PROVIDER: 'unregistered' });
     const registry = new OcrProviderRegistry(
       {
         name: 'fake',
@@ -307,16 +306,6 @@ describe('OcrRouterService cascade mode', () => {
         },
         transcribe: vi.fn(),
       },
-      {
-        name: 'gemini',
-        capabilities: {
-          handwriting: true,
-          ethiopic: true,
-          structuredOutput: true,
-          boxes: false,
-        },
-        transcribe: vi.fn(),
-      } as never,
       primary as never,
     );
     const router = new OcrRouterService(
@@ -387,7 +376,6 @@ describe('OcrRouterService cascade mode', () => {
 
     const cfg = makeConfig({
       CASCADE_FALLBACK_PROVIDER: 'openai',
-      OPENAI_API_KEY: 'cc_live_test',
     });
     const registry = new OcrProviderRegistry(
       {
@@ -400,19 +388,9 @@ describe('OcrRouterService cascade mode', () => {
         },
         transcribe: vi.fn(),
       },
-      {
-        name: 'gemini',
-        capabilities: {
-          handwriting: true,
-          ethiopic: true,
-          structuredOutput: true,
-          boxes: false,
-        },
-        transcribe: vi.fn(),
-      } as never,
       primary as never,
-      openaiFallback as never,
     );
+    registry.register(openaiFallback);
     const router = new OcrRouterService(
       registry,
       new PreprocessingService(cfg),
@@ -480,7 +458,6 @@ describe('OcrRouterService cascade mode', () => {
 
     const cfg = makeConfig({
       CASCADE_FALLBACK_PROVIDER: 'openai',
-      OPENAI_API_KEY: 'cc_live_test',
     });
     const registry = new OcrProviderRegistry(
       {
@@ -493,19 +470,9 @@ describe('OcrRouterService cascade mode', () => {
         },
         transcribe: vi.fn(),
       },
-      {
-        name: 'gemini',
-        capabilities: {
-          handwriting: true,
-          ethiopic: true,
-          structuredOutput: true,
-          boxes: false,
-        },
-        transcribe: vi.fn(),
-      } as never,
       primary as never,
-      openaiFallback as never,
     );
+    registry.register(openaiFallback);
     const router = new OcrRouterService(
       registry,
       new PreprocessingService(cfg),

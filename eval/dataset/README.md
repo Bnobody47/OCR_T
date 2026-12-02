@@ -5,6 +5,9 @@ Place each evaluation sample in `eval/dataset/` as a pair of files sharing the s
 - `<id>.jpg` | `<id>.png` | `<id>.webp` | `<id>.pdf`
 - `<id>.json`
 
+## Held-Out Test Files Moved Here (Zero Master Leakage)
+The raw handwritten & PDF test samples (`sample-cv-pdf.pdf`, `sample-alex-meme.jpg`, `sample-letter-33.jpg`, `sample-haddis-am.png`, `sample-fidel-grid.jpg`, `sample-amharic-attempt.jpg`) are stored in `eval/dataset/` so they are strictly separated from the Master Library. `sample-cv-pdf.json` contains the verified PDF text layer ground truth; pair any remaining sample image with its human-verified `<id>.json` before including it in OCR evaluation runs.
+
 ## Ground-Truth JSON Schema
 
 ```json
@@ -30,6 +33,6 @@ Place each evaluation sample in `eval/dataset/` as a pair of files sharing the s
 
 Run the harness:
 ```bash
-npm run eval -- --providers tesseract,cascade,gemini,fake --dataset ./eval/dataset
+npm run eval -- --providers tesseract,fake --dataset ./eval/dataset
 ```
 Reports are written to `eval/reports/latest.md` and `eval/reports/latest.csv` (plus timestamped copies).

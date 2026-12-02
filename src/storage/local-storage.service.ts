@@ -49,4 +49,9 @@ export class LocalStorageService implements StorageService {
       return false;
     }
   }
+
+  async delete(key: string): Promise<void> {
+    const absPath = this.getAbsolutePath(key);
+    await fs.rm(absPath, { force: true });
+  }
 }

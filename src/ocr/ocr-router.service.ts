@@ -48,12 +48,14 @@ export interface RoutePageResult {
 
 const NOISE_SYMBOL_REGEX = /[#~|^`*=+<>\\]/g;
 
-function inspectTextQuality(text: string): {
+export interface TextQualityStats {
   noiseRatio: number;
   mixedScriptWordRatio: number;
   singleCharWordRatio: number;
   wordCount: number;
-} {
+}
+
+export function inspectTextQuality(text: string): TextQualityStats {
   const nonWs = text.replace(/\s+/g, '');
   const noiseMatches = nonWs.match(NOISE_SYMBOL_REGEX)?.length ?? 0;
   const noiseRatio = nonWs.length > 0 ? noiseMatches / nonWs.length : 1;
@@ -424,12 +426,6 @@ export class OcrRouterService {
   }
 
   private isFallbackAvailable(fallbackName: string): boolean {
-    if (fallbackName === 'openai') {
-      return Boolean(this.config.get('OPENAI_API_KEY', { infer: true }));
-    }
-    if (fallbackName === 'gemini') {
-      return Boolean(this.config.get('GEMINI_API_KEY', { infer: true }));
-    }
     return this.registry.listNames().includes(fallbackName);
   }
 }

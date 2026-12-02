@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { getQueueToken } from '@nestjs/bullmq';
-import { Controller, Get, Module, Redirect } from '@nestjs/common';
+import { Controller, Get, Global, Module, Redirect } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -15,11 +15,13 @@ import { DocumentsController } from '../documents/documents.controller.js';
 import { DocumentsProcessor } from '../documents/documents.processor.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { PdfService } from '../ingestion/pdf.service.js';
+import { MasterModule } from '../master/master.module.js';
 import { OcrModule } from '../ocr/ocr.module.js';
 import { PreprocessingModule } from '../preprocessing/preprocessing.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { UiModule } from '../ui/ui.module.js';
+import { VerificationModule } from '../verification/verification.module.js';
 
 interface MemDoc {
   id: string;
@@ -206,6 +208,17 @@ function createInMemoryPrisma() {
           ) ?? null
         );
       },
+      findMany: async ({
+        where,
+      }: {
+        where?: { documentId?: string };
+      } = {}) => {
+        return pages
+          .filter((p) =>
+            where?.documentId ? p.documentId === where.documentId : true,
+          )
+          .sort((a, b) => a.number - b.number);
+      },
     },
     extraction: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -257,6 +270,14 @@ class LocalWorkbenchController {
 }
 
 let processorRef: DocumentsProcessor | undefined;
+const inMemoryPrisma = createInMemoryPrisma();
+
+@Global()
+@Module({
+  providers: [{ provide: PrismaService, useValue: inMemoryPrisma }],
+  exports: [PrismaService],
+})
+class InMemoryPrismaModule {}
 
 @Module({
   imports: [
@@ -264,9 +285,12 @@ let processorRef: DocumentsProcessor | undefined;
       isGlobal: true,
       validationSchema: envSchema,
     }),
+    InMemoryPrismaModule,
     StorageModule,
     PreprocessingModule,
     OcrModule,
+    MasterModule,
+    VerificationModule,
     UiModule,
   ],
   controllers: [LocalWorkbenchController, DocumentsController],
@@ -274,7 +298,6 @@ let processorRef: DocumentsProcessor | undefined;
     DocumentsService,
     DocumentsProcessor,
     PdfService,
-    { provide: PrismaService, useValue: createInMemoryPrisma() },
     {
       provide: getQueueToken(OCR_QUEUE),
       useValue: {
@@ -309,7 +332,7 @@ async function bootstrap() {
     process.env.OCR_PROVIDER = 'tesseract';
   }
   if (!process.env.OCR_ROUTING) {
-    process.env.OCR_ROUTING = 'cascade';
+    process.env.OCR_ROUTING = 'vlm_only';
   }
 
   const app = await NestFactory.create(LocalWorkbenchModule);

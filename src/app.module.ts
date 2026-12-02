@@ -9,10 +9,12 @@ import { ApiKeyGuard } from './common/guards/api-key.guard.js';
 import { envSchema, type EnvConfig } from './config/env.schema.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MasterModule } from './master/master.module.js';
 import { ObserveModule } from './observe.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { UiModule } from './ui/ui.module.js';
+import { VerificationModule } from './verification/verification.module.js';
 
 @Module({
   imports: [
@@ -54,6 +56,8 @@ import { UiModule } from './ui/ui.module.js';
     StorageModule,
     HealthModule,
     DocumentsModule,
+    MasterModule,
+    VerificationModule,
     UiModule,
   ],
   controllers: [AppController],

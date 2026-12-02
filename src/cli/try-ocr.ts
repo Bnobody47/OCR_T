@@ -11,8 +11,6 @@ import {
   type RoutingMode,
 } from '../ocr/ocr-router.service.js';
 import { FakeOcrProvider } from '../ocr/providers/fake-ocr.provider.js';
-import { GeminiOcrProvider } from '../ocr/providers/gemini-ocr.provider.js';
-import { OpenAiOcrProvider } from '../ocr/providers/openai-ocr.provider.js';
 import { TesseractOcrProvider } from '../ocr/providers/tesseract-ocr.provider.js';
 import { PreprocessingService } from '../preprocessing/preprocessing.service.js';
 
@@ -67,7 +65,7 @@ async function main() {
   );
   if (!filePath) {
     console.error(
-      'Usage: npm run try -- <image-or-pdf> [--provider tesseract|gemini|fake] [--routing cascade|vlm_only] [--lang am,en]',
+      'Usage: npm run try -- <image-or-pdf> [--provider tesseract|fake] [--routing vlm_only|cascade] [--lang am,en]',
     );
     process.exit(1);
   }
@@ -88,9 +86,7 @@ async function main() {
   const preprocessing = new PreprocessingService(config);
   const registry = new OcrProviderRegistry(
     new FakeOcrProvider(),
-    new GeminiOcrProvider(config),
     new TesseractOcrProvider(config),
-    new OpenAiOcrProvider(config),
   );
   const router = new OcrRouterService(registry, preprocessing, config);
 

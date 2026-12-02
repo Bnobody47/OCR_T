@@ -1,0 +1,25 @@
+{
+  "profile": "generic",
+  "languageHints": [
+    "en"
+  ],
+  "pages": [
+    {
+      "number": 1,
+      "kind": "printed",
+      "languages": [
+        "en"
+      ],
+      "text": "BEAMLAK ADANE \n\nAddis Ababa, Ethiopia | +251 940 819 290 | beamlakadaneb@gmail.com \n\nLinkedIn | GitHub \n\nPROFESSIONAL SUMMARY \n\nResults-driven AI Engineer with 2+ years of experience in autonomous workflow orchestration, \nback-end systems, and multi-agent AI. Recognized in the top 3% of the 10 Academy program. \nExpert in designing deterministic AI agents, RAG systems, and complex data pipelines. Proven \ntrack record of delivering 580+ hours of high-impact technical solutions over a 2-year period for \nglobal enterprises, focusing on \"Digital Employees\" and production-ready AI orchestration. \n\nSKILLS \n\n●​ AI & Orchestration: LangGraph, n8n (Expert), Multi-Agent Swarms, RAG Systems, \nPinecone, MCP, Prompt Engineering, LLM-as-judge. \n●​ Languages & Frameworks: Python (Django, Flask), TypeScript, JavaScript (React, \nNext.js, Node.js), C/C++. \n●​ Data & Infrastructure: PostgreSQL, MongoDB, Redis, Docker, DuckDB, AWS, CI/CD, \nGit, Linux (Arch/Manjaro). \n●​ Evaluation & Integration: Document Intelligence (OCR, PDF parsing), Fine-tuning \n(PEFT, LoRA), Playwright, ElevenLabs, HeyGen. \n\nWORK EXPERIENCE \n\nIndependent Technical Architect | AI Automation Engineer \n2024 - Present \n\n●​ Architected and deployed 580+ hours of technical solutions over a 2-year period, \nspecializing in \"Digital Employees\" and autonomous content pipelines. \n●​ Developed a prototype \"Article-to-Video\" engine that automates the conversion of written \ncontent into voiced, rendered video assets using generative AI. \n●​ Engineered AI chat systems featuring custom knowledge bases and vector databases to \nautomate research and customer support. \n\nTebita Tech Development Company | Back-End & n8n Automation Specialist \nFeb 2024 - Aug 2024 \n\n●​ Designed and optimized end-to-end n8n workflows for automated lead generation, \nextracting high-intent data and automating outreach. \n●​ Architected a \"Robots Section\" feature for back-end infrastructure, supporting multiple AI \nassistants with isolated conversation histories and RBAC. \nTenacious Intelligence Corporation / 10 Academy | AI Agent & Evaluation \nEngineer"
+    },
+    {
+      "number": 2,
+      "kind": "printed",
+      "languages": [
+        "en"
+      ],
+      "text": "Feb 2026 - May 2026 \n\n●​ Completed an intensive 720-hour program in AI Agent Engineering, Evaluation, and \nForward Deployed Engineering, graduating with Distinction. \n●​ Engineered multi-agent systems and hierarchical state graphs using LangGraph and \nModel Context Protocol (MCP). \n●​ Developed advanced Document Intelligence pipelines featuring multi-strategy routing, \nsemantic chunking, and complex PDF/table extraction. \n\nKEY PROJECTS \n\n●​ Project Chimera: Architected a scalable factory repository for autonomous influencer \nagents, optimized for multi-agent swarm deployments with minimal friction. \n●​ Automaton Auditor: Developed an automated auditing engine designed as a \"Digital \nCourtroom\" for enterprise environments to identify security vulnerabilities via automated \nlog analysis. \n●​ BlogChain-Content Flow: Engineered a workflow to automatically generate short, \nhigh-quality social media posts from finished articles with matching images, ensuring \nconsistent topical information to maximize user engagement. \n●​ Z Conversation Engine: Built a sophisticated NLP-driven orchestration engine for \nmanaging multi-agent AI dialogues utilizing RAG and deterministic logic. \n\nEDUCATION & CERTIFICATIONS \n\n●​ Tenacious Intelligence Corporation / 10 Academy: Certificate in AI Agent Engineering \n& Evaluation (With Distinction) - May 2026. \n●​ ALX Software Engineering Program: 12-month intensive specialization in Back-End \nDevelopment (Completed 2024). \n●​ University of Gondar: BSc in Construction Technology and Management (GPA: 3.03)."
+    }
+  ],
+  "fields": null
+}

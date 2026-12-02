@@ -1,8 +1,6 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { OcrProvider } from './ocr-provider.interface.js';
 import { FakeOcrProvider } from './providers/fake-ocr.provider.js';
-import { GeminiOcrProvider } from './providers/gemini-ocr.provider.js';
-import { OpenAiOcrProvider } from './providers/openai-ocr.provider.js';
 import { TesseractOcrProvider } from './providers/tesseract-ocr.provider.js';
 
 @Injectable()
@@ -11,16 +9,10 @@ export class OcrProviderRegistry {
 
   constructor(
     fakeProvider: FakeOcrProvider,
-    geminiProvider: GeminiOcrProvider,
     tesseractProvider: TesseractOcrProvider,
-    @Optional() openaiProvider?: OpenAiOcrProvider,
   ) {
     this.register(fakeProvider);
-    this.register(geminiProvider);
     this.register(tesseractProvider);
-    if (openaiProvider) {
-      this.register(openaiProvider);
-    }
   }
 
   register(provider: OcrProvider): void {
