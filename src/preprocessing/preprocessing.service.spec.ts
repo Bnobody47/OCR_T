@@ -32,6 +32,25 @@ describe('PreprocessingService', () => {
     expect(result.height).toBe(1000);
   });
 
+  it('upscales small low-resolution images in mild profile without binarization', async () => {
+    const small = await sharp({
+      create: {
+        width: 450,
+        height: 500,
+        channels: 3,
+        background: { r: 235, g: 235, b: 235 },
+      },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const result = await service.preprocess(small, 'mild');
+    expect(result.profile).toBe('mild');
+    expect(result.mimeType).toBe('image/png');
+    expect(result.height).toBe(1400);
+    expect(result.width).toBe(1260);
+  });
+
   it('applies strong preprocessing with upscaling, blue-ink preservation, and grayscale output', async () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
       <rect width="100%" height="100%" fill="#e2e2e2"/>

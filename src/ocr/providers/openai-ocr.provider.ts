@@ -114,18 +114,13 @@ export class OpenAiOcrProvider implements OcrProvider {
     let lastErrorMessage = 'Unknown validation error';
 
     for (let attempt = 1; attempt <= 2; attempt++) {
-      // Gentle frequency_penalty avoids infinite phrase loops on faint Amharic
-      // handwriting; retry raises temperature and penalty if truncated/invalid.
-      const temperature = attempt === 1 ? 0 : 0.2;
-      const frequencyPenalty = attempt === 1 ? 0.12 : 0.28;
-
       const response = await this.createCompletionWithFallback(
         client,
         model,
         systemPrompt,
         promptText,
         dataUrl,
-        { temperature, frequencyPenalty },
+        attempt,
       );
 
       const firstChoice = response.choices?.[0];
@@ -176,12 +171,13 @@ export class OpenAiOcrProvider implements OcrProvider {
     image: Buffer,
     mimeType: string,
   ): Promise<{ payloadBuffer: Buffer; mimeType: string }> {
-    if (image.length <= 120 * 1024) {
+    // Keep lossless PNGs up to 1.5 MB so fine Ethiopic pen/pencil strokes stay crisp.
+    if (image.length <= 1500 * 1024) {
       return { payloadBuffer: image, mimeType };
     }
     try {
       const jpeg = await sharp(image)
-        .jpeg({ quality: 86, mozjpeg: true })
+        .jpeg({ quality: 90, mozjpeg: true })
         .toBuffer();
       if (jpeg.length < image.length) {
         return { payloadBuffer: jpeg, mimeType: 'image/jpeg' };
@@ -192,15 +188,20 @@ export class OpenAiOcrProvider implements OcrProvider {
     return { payloadBuffer: image, mimeType };
   }
 
+  private isReasoningOrGpt5Model(model: string): boolean {
+    return /^(o1|o3|o4|gpt-5)/i.test(model.trim());
+  }
+
   private async createCompletionWithFallback(
     client: OpenAiLikeClient,
     model: string,
     systemPrompt: string,
     userPrompt: string,
     imageUrl: string,
-    decoding: { temperature: number; frequencyPenalty: number },
+    attempt: number,
   ) {
     type ResponseFormatMode = 'json_schema' | 'json_object' | 'none';
+    const isModernGpt5 = this.isReasoningOrGpt5Model(model);
 
     const buildBody = (mode: ResponseFormatMode) => {
       const responseFormat =
@@ -219,11 +220,19 @@ export class OpenAiOcrProvider implements OcrProvider {
             ? { response_format: { type: 'json_object' } }
             : {};
 
+      // Only apply frequency_penalty on retry for legacy GPT-4 models so
+      // attempt 1 never distorts Ethiopic subwords unless a loop happened.
+      const samplingAndLimit = isModernGpt5
+        ? { max_completion_tokens: 3000 }
+        : {
+            temperature: attempt === 1 ? 0 : 0.2,
+            max_tokens: 2500,
+            ...(attempt > 1 ? { frequency_penalty: 0.25 } : {}),
+          };
+
       return {
         model,
-        temperature: decoding.temperature,
-        frequency_penalty: decoding.frequencyPenalty,
-        max_tokens: 2500,
+        ...samplingAndLimit,
         ...responseFormat,
         messages: [
           { role: 'system', content: systemPrompt },
@@ -233,7 +242,7 @@ export class OpenAiOcrProvider implements OcrProvider {
               { type: 'text', text: userPrompt },
               {
                 type: 'image_url',
-                image_url: { url: imageUrl, detail: 'auto' },
+                image_url: { url: imageUrl, detail: 'high' },
               },
             ],
           },

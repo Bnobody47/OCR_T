@@ -59,15 +59,32 @@ export class PreprocessingService {
   }
 
   private async runMild(sourceBuffer: Buffer): Promise<PreprocessedPageImage> {
-    const { data, info } = await sharp(sourceBuffer)
-      .rotate()
-      .resize({
+    const oriented = sharp(sourceBuffer).rotate();
+    const meta = await oriented.metadata();
+    const longest = Math.max(meta.width ?? 0, meta.height ?? 0);
+    const minReadableDim = Math.min(this.maxDim, 1400);
+
+    let pipeline = oriented;
+    if (longest > this.maxDim) {
+      pipeline = pipeline.resize({
         width: this.maxDim,
         height: this.maxDim,
         fit: 'inside',
         withoutEnlargement: true,
-      })
+      });
+    } else if (longest > 0 && longest < minReadableDim) {
+      const targetLongest = Math.min(minReadableDim, longest * 3);
+      pipeline = pipeline.resize({
+        width: targetLongest,
+        height: targetLongest,
+        fit: 'inside',
+        kernel: sharp.kernel.lanczos3,
+      });
+    }
+
+    const { data, info } = await pipeline
       .normalize({ lower: 1, upper: 99 })
+      .sharpen({ sigma: 0.6 })
       .png()
       .toBuffer({ resolveWithObject: true });
 

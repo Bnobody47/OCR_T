@@ -10,7 +10,7 @@ function makeConfig(overrides: Partial<EnvConfig> = {}) {
   const values: Record<string, unknown> = {
     OPENAI_API_KEY: 'sk-test-key',
     OPENAI_BASE_URL: 'https://api.openai.com/v1',
-    OPENAI_MODEL: 'gpt-4o',
+    OPENAI_MODEL: 'gpt-5.4',
     ...overrides,
   };
   return {
@@ -125,7 +125,53 @@ describe('OpenAiOcrProvider', () => {
     expect(result.text).toBe('Ok');
   });
 
-  it('retries with higher frequency_penalty when output is truncated at token limit', async () => {
+  it('uses max_completion_tokens and detail:high on gpt-5 models without sampling params', async () => {
+    const create = vi.fn().mockResolvedValue({
+      choices: [
+        {
+          finish_reason: 'stop',
+          message: {
+            content: JSON.stringify({
+              text: 'አማርኛ',
+              kind: 'handwritten',
+              languages: ['am'],
+              legibility: 'clear',
+            }),
+          },
+        },
+      ],
+    });
+
+    const provider = new OpenAiOcrProvider(makeConfig(), {
+      chat: { completions: { create } },
+    });
+
+    await provider.transcribe({
+      image: Buffer.from([1, 2, 3]),
+      mimeType: 'image/png',
+      languageHints: ['am'],
+    });
+
+    const body = create.mock.calls[0]?.[0] as {
+      model: string;
+      max_completion_tokens?: number;
+      max_tokens?: number;
+      temperature?: number;
+      frequency_penalty?: number;
+      messages: Array<{
+        role: string;
+        content: Array<{ type: string; image_url?: { detail?: string } }>;
+      }>;
+    };
+    expect(body.model).toBe('gpt-5.4');
+    expect(body.max_completion_tokens).toBe(3000);
+    expect(body.max_tokens).toBeUndefined();
+    expect(body.temperature).toBeUndefined();
+    expect(body.frequency_penalty).toBeUndefined();
+    expect(body.messages[1]?.content[1]?.image_url?.detail).toBe('high');
+  });
+
+  it('retries legacy gpt-4 models with frequency_penalty when output is truncated at token limit', async () => {
     const create = vi
       .fn()
       .mockResolvedValueOnce({
@@ -152,9 +198,12 @@ describe('OpenAiOcrProvider', () => {
         ],
       });
 
-    const provider = new OpenAiOcrProvider(makeConfig(), {
-      chat: { completions: { create } },
-    });
+    const provider = new OpenAiOcrProvider(
+      makeConfig({ OPENAI_MODEL: 'gpt-4o' }),
+      {
+        chat: { completions: { create } },
+      },
+    );
 
     const result = await provider.transcribe({
       image: Buffer.from([1, 2, 3]),
@@ -164,18 +213,19 @@ describe('OpenAiOcrProvider', () => {
 
     expect(create).toHaveBeenCalledTimes(2);
     const firstCall = create.mock.calls[0]?.[0] as {
-      frequency_penalty: number;
-      temperature: number;
+      frequency_penalty?: number;
+      temperature?: number;
       response_format: { type: string };
     };
     const secondCall = create.mock.calls[1]?.[0] as {
-      frequency_penalty: number;
-      temperature: number;
+      frequency_penalty?: number;
+      temperature?: number;
       messages: Array<{ role: string; content: unknown }>;
     };
     expect(firstCall.response_format.type).toBe('json_schema');
-    expect(firstCall.frequency_penalty).toBe(0.12);
-    expect(secondCall.frequency_penalty).toBe(0.28);
+    expect(firstCall.frequency_penalty).toBeUndefined();
+    expect(firstCall.temperature).toBe(0);
+    expect(secondCall.frequency_penalty).toBe(0.25);
     expect(secondCall.temperature).toBe(0.2);
     expect(JSON.stringify(secondCall.messages[1]?.content)).toContain(
       'without repeating lines or phrases',

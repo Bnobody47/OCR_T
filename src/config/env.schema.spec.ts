@@ -17,7 +17,7 @@ describe('envSchema', () => {
     expect(parsed.REVIEW_POLICY).toBe('strict');
     expect(parsed.GEMINI_MODEL).toBe('gemini-3.8-flash');
     expect(parsed.OPENAI_BASE_URL).toBe('https://api.openai.com/v1');
-    expect(parsed.OPENAI_MODEL).toBe('gpt-4o');
+    expect(parsed.OPENAI_MODEL).toBe('gpt-5.4');
     expect(parsed.CASCADE_FALLBACK_PROVIDER).toBe('openai');
     expect(parsed.CASCADE_MIN_CONFIDENCE).toBe(72);
   });

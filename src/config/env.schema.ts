@@ -45,7 +45,7 @@ export const envSchema = z.object({
 
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_BASE_URL: z.string().min(1).default('https://api.openai.com/v1'),
-  OPENAI_MODEL: z.string().min(1).default('gpt-4o'),
+  OPENAI_MODEL: z.string().min(1).default('gpt-5.4'),
 
   MAX_ITEM_QUANTITY: z.coerce.number().positive().default(1000000),
 
