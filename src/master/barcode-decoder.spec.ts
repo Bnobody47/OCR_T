@@ -12,9 +12,7 @@ import { BarcodeWriterService } from './barcode-writer.js';
 const require = createRequire(import.meta.url);
 
 async function makeCode128Png(text: string): Promise<Buffer> {
-  const writerWasmPath = require.resolve(
-    'zxing-wasm/writer/zxing_writer.wasm',
-  );
+  const writerWasmPath = require.resolve('zxing-wasm/writer/zxing_writer.wasm');
   const wasmBuf = await fs.readFile(writerWasmPath);
   await prepareZXingWriter({
     overrides: {

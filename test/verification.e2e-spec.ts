@@ -333,6 +333,17 @@ describe('M2 Verification Corrections, Promote to Master & Training Export (e2e)
       })
       .expect(202);
 
+    // Background Master matching runs automatically inside DocumentsProcessor
+    const autoDetail = await request(app.getHttpServer())
+      .get(`/documents/${qrUpload.body.id}`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    const autoMatch =
+      autoDetail.body.extractions[0]?.json?.pages?.[0]?.masterMatch;
+    expect(autoMatch?.status).toBe('MATCHED');
+    expect(autoMatch?.flags).toContain('BARCODE_ANCHOR_MATCH');
+    expect(autoMatch?.match?.record?.code).toBe('LTR-303');
+
     const qrMatch = await request(app.getHttpServer())
       .post(`/documents/${qrUpload.body.id}/match`)
       .set('x-api-key', API_KEY)

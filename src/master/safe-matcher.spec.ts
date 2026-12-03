@@ -441,4 +441,37 @@ describe('SafeMatcherService', () => {
     expect(matched.pages[0].ocrText).toBe(rawOcr);
     expect(matched.pages[0].flags).toContain('MANUALLY_CONFIRMED');
   });
+
+  it('extracts printed/written exact item codes (e.g. MAT-CMT-OPC) even alongside low-legibility cursive notes', async () => {
+    const { matcher } = await createHarness();
+    const formRecord = makeRecord({
+      id: 'frm-inv-out',
+      code: 'FRM-INV-OUT',
+      type: 'form',
+      language: 'mixed',
+      verifiedText: 'Stock Issue Voucher / የዕቃ ወጪ ደብዳቤ',
+    });
+    const itemRecord = makeRecord({
+      id: 'mat-cmt',
+      code: 'MAT-CMT-OPC',
+      type: 'item',
+      language: 'mixed',
+      verifiedText: 'ሲሚንቶ ኦፒሲ | OPC Cement',
+    });
+    const qrBuf = await generateQrPng('FRM-INV-OUT');
+
+    const res = await matcher.matchPageText({
+      ocrText: 'MAT-CMT-OPC 50 # * ~ ^ unreadable cursive scribble',
+      ocrConfidence: 38,
+      imageBuffer: qrBuf,
+      recordsOverride: [formRecord, itemRecord],
+    });
+
+    expect(res.status).toBe('MATCHED');
+    expect(res.match?.record.code).toBe('FRM-INV-OUT');
+    expect(res.flags).toContain('BARCODE_ANCHOR_MATCH');
+    expect(res.suggestedFields.some((s) => s.code === 'MAT-CMT-OPC')).toBe(
+      true,
+    );
+  });
 });

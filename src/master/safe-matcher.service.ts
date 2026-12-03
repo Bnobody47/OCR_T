@@ -694,7 +694,7 @@ export class SafeMatcherService {
       }
     }
 
-    if (highPrecisionOnly || qTokens.length < MIN_SUGGESTION_TOKENS) {
+    if (qTokens.length < MIN_SUGGESTION_TOKENS) {
       return Array.from(suggestions.values()).sort((a, b) => b.score - a.score);
     }
 
@@ -712,6 +712,11 @@ export class SafeMatcherService {
         if (vTokens.length === 1 && Array.from(vTokens[0]).length <= 2) {
           continue;
         }
+        if (highPrecisionOnly && vTokens.length === 1) {
+          const singleLen = Array.from(vTokens[0]).length;
+          const isEthiopic = /[\u1200-\u137F]/.test(vTokens[0]);
+          if (singleLen < (isEthiopic ? 3 : 4)) continue;
+        }
 
         const winSize = vTokens.length;
         for (let i = 0; i <= qTokens.length - winSize; i++) {
@@ -721,7 +726,7 @@ export class SafeMatcherService {
 
           for (let j = 0; j < winSize; j++) {
             const sim = fuzzyTokenMatch(vTokens[j], [sliceTokens[j]]);
-            if (sim <= 0) {
+            if (sim <= 0 || (highPrecisionOnly && sim < 1)) {
               matchedAll = false;
               break;
             }
@@ -735,7 +740,10 @@ export class SafeMatcherService {
             charNgrams(vNorm, 3),
           );
           const score = Math.round((0.65 * avgSim + 0.35 * vDice) * 100);
-          if (avgSim >= 0.8 && vDice >= 0.7 && score >= 75) {
+          const passes = highPrecisionOnly
+            ? avgSim === 1 && vDice >= 0.9 && score >= 95
+            : avgSim >= 0.8 && vDice >= 0.7 && score >= 75;
+          if (passes) {
             if (!bestHit || score > bestHit.score) {
               bestHit = {
                 recordId: rec.id,

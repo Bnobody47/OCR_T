@@ -66,6 +66,8 @@ describe('PreprocessingService', () => {
 
     expect(result.profile).toBe('strong');
     expect(result.width).toBe(1200);
+    expect(result.sourceWidth).toBe(400);
+    expect(result.sourceHeight).toBe(300);
     expect(meta.channels).toBeLessThanOrEqual(2);
 
     // Center of blue rectangle should stay dark (< 80), while background stays bright (> 200)

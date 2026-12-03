@@ -1,5 +1,10 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Inject, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import {
+  Inject,
+  Logger,
+  Optional,
+  type OnApplicationBootstrap,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Job } from 'bullmq';
 import type { EnvConfig } from '../config/env.schema.js';
@@ -11,6 +16,10 @@ import {
   type Prisma,
 } from '../generated/prisma/client.js';
 import { PdfService } from '../ingestion/pdf.service.js';
+import {
+  SafeMatcherService,
+  type PageMatchResult,
+} from '../master/safe-matcher.service.js';
 import type { DocumentKind } from '../ocr/ocr-provider.interface.js';
 import { OcrRouterService } from '../ocr/ocr-router.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -70,6 +79,7 @@ export class DocumentsProcessor
     private readonly pdfService: PdfService,
     private readonly ocrRouter: OcrRouterService,
     private readonly config: ConfigService<EnvConfig, true>,
+    @Optional() private readonly safeMatcher?: SafeMatcherService,
   ) {
     super();
   }
@@ -147,6 +157,9 @@ export class DocumentsProcessor
         latencyMs: number;
         usage?: unknown;
         text: string;
+        confidence?: number;
+        scanBuffer?: Buffer;
+        masterMatch?: PageMatchResult;
         routing?: unknown;
       }> = [];
 
@@ -190,6 +203,8 @@ export class DocumentsProcessor
                 provider: 'pdf_text_layer',
                 latencyMs: 0,
                 text: pdfPage.textLayer,
+                confidence: 100,
+                scanBuffer: pdfPage.pngBuffer,
                 routing: {
                   mode: routingMode,
                   source: 'pdf_text_layer',
@@ -208,6 +223,15 @@ export class DocumentsProcessor
                 pageImageKey,
                 routed.preprocessedImage.buffer,
               );
+              const rawConf = (
+                routed.result.raw as { confidence?: number } | undefined
+              )?.confidence;
+              const confidence =
+                typeof routed.routingDetail.primaryConfidence === 'number'
+                  ? routed.routingDetail.primaryConfidence
+                  : typeof rawConf === 'number'
+                    ? rawConf
+                    : undefined;
               pageResults.push({
                 number: pageNumber,
                 imagePath: pageImageKey,
@@ -223,6 +247,8 @@ export class DocumentsProcessor
                 latencyMs: routed.result.latencyMs,
                 usage: routed.result.usage,
                 text: routed.result.text,
+                confidence,
+                scanBuffer: pdfPage.pngBuffer,
                 routing: routed.routingDetail,
               });
             }
@@ -242,6 +268,16 @@ export class DocumentsProcessor
             routed.preprocessedImage.buffer,
           );
 
+          const rawConf = (
+            routed.result.raw as { confidence?: number } | undefined
+          )?.confidence;
+          const confidence =
+            typeof routed.routingDetail.primaryConfidence === 'number'
+              ? routed.routingDetail.primaryConfidence
+              : typeof rawConf === 'number'
+                ? rawConf
+                : undefined;
+
           pageResults.push({
             number: pageNumber,
             imagePath: pageImageKey,
@@ -257,8 +293,39 @@ export class DocumentsProcessor
             latencyMs: routed.result.latencyMs,
             usage: routed.result.usage,
             text: routed.result.text,
+            confidence,
+            scanBuffer: originalBuffer,
             routing: routed.routingDetail,
           });
+        }
+      }
+
+      if (this.safeMatcher) {
+        for (const p of pageResults) {
+          try {
+            const matchRes = await this.safeMatcher.matchPageText({
+              ocrText: p.text,
+              ocrConfidence: p.confidence,
+              pageLegibility: p.legibility,
+              pageSource:
+                p.source === PageSource.PDF_TEXT_LAYER
+                  ? 'PDF_TEXT_LAYER'
+                  : 'OCR',
+              imageBuffer: p.scanBuffer,
+            });
+            p.masterMatch = { ...matchRes, pageNumber: p.number };
+          } catch (matchErr) {
+            this.logger.warn(
+              `Background master matching failed for page ${p.number}`,
+              {
+                documentId,
+                error:
+                  matchErr instanceof Error
+                    ? matchErr.message
+                    : String(matchErr),
+              },
+            );
+          }
         }
       }
 
@@ -275,7 +342,7 @@ export class DocumentsProcessor
         0,
       );
 
-      const extractionJson: Prisma.InputJsonValue = {
+      const extractionJson = {
         pages: pageResults.map((p) => ({
           pageNumber: p.number,
           text: p.text,
@@ -285,10 +352,12 @@ export class DocumentsProcessor
           source: p.sourceLabel,
           flags: p.flags,
           provider: p.provider,
+          ...(p.confidence !== undefined ? { confidence: p.confidence } : {}),
+          ...(p.masterMatch ? { masterMatch: p.masterMatch } : {}),
         })),
         fullText,
         fields: activeProfile === 'generic' ? null : {},
-      };
+      } as unknown as Prisma.InputJsonValue;
 
       const providersUsed = [...new Set(pageResults.map((p) => p.provider))];
 

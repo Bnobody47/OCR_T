@@ -624,13 +624,18 @@
         </section>
 
         <section class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px">
-            <h2 style="margin: 0">Master Library (No-OCR)</h2>
-            <div style="display: flex; gap: 6px">
-              <button id="openNewRecordBtn" class="btn btn-secondary" type="button">+ Add Record</button>
-              <button id="seedMasterBtn" class="btn btn-secondary" type="button">Starter Vocab</button>
-            </div>
-          </div>
+          <details id="masterLibDrawer">
+            <summary id="masterLibSummary" style="cursor: pointer; font-size: 14px; font-weight: 700">
+              Background Master Library (Auto-Matched)
+            </summary>
+            <div style="margin-top: 12px">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px">
+                <span style="font-size: 11px; color: var(--muted)">Checked automatically after OCR</span>
+                <div style="display: flex; gap: 6px">
+                  <button id="openNewRecordBtn" class="btn btn-secondary" type="button">+ Add Record</button>
+                  <button id="seedMasterBtn" class="btn btn-secondary" type="button">Starter Vocab</button>
+                </div>
+              </div>
 
           <div class="grid-2">
             <select id="libTypeFilter">
@@ -750,6 +755,8 @@
               </div>
             </div>
           </details>
+            </div>
+          </details>
         </section>
 
         <section class="card">
@@ -769,7 +776,7 @@
 
       <section class="card">
         <div class="results-header">
-          <h2 style="margin: 0">2. Extracted Text, Corrections &amp; Master Verification</h2>
+          <h2 style="margin: 0">2. Extracted OCR Text &amp; Automatic Master Matches</h2>
           <div style="display: flex; gap: 8px">
             <button id="copyBtn" class="btn btn-secondary" type="button" disabled>
               Copy Raw OCR
@@ -783,7 +790,7 @@
         <div id="docBadges" class="badges-row"></div>
 
         <div id="emptyState" class="empty-state">
-          Upload an image or PDF on the left to extract text, verify or correct each page, save training pairs, or promote to Master Library.
+          Upload an image or PDF on the left — OCR extracts the text and checks it against the Master Library automatically in the background.
         </div>
 
         <div id="resultsContainer" style="display: none">
@@ -791,14 +798,14 @@
 
           <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px">
-              <h2 style="margin: 0">3. Master Library Check</h2>
+              <h2 style="margin: 0">3. Background Master Match Summary</h2>
               <button id="verifyMasterBtn" class="btn btn-secondary" type="button">
-                Re-check Master Library
+                Refresh Match Check
               </button>
             </div>
             <div id="masterVerifySummary" class="badges-row"></div>
             <div id="masterVerifyBody" style="font-size: 12px; color: var(--muted)">
-              Add records to Master Library to cross-check extracted text.
+              Master matching runs automatically after each upload.
             </div>
           </div>
 
@@ -1171,6 +1178,10 @@
         if (!res.ok) return;
         const data = await res.json();
         const items = data.items || [];
+        const drawerSummaryEl = document.getElementById('masterLibSummary');
+        if (drawerSummaryEl) {
+          drawerSummaryEl.textContent = `Background Master Library (${data.libraryTotal} entries)`;
+        }
         libSummaryText.textContent = `Showing ${items.length} of ${data.total} filtered (${data.libraryTotal} total records)`;
         masterListEl.innerHTML = '';
 
@@ -1215,7 +1226,50 @@
 
           const actions = document.createElement('div');
           actions.style.display = 'flex';
+          actions.style.flexWrap = 'wrap';
           actions.style.gap = '4px';
+
+          const qrBtn = document.createElement('button');
+          qrBtn.type = 'button';
+          qrBtn.className = 'btn btn-secondary';
+          qrBtn.style.padding = '3px 7px';
+          qrBtn.textContent = 'QR';
+          qrBtn.title = `Download offline QR code PNG (${rec.code})`;
+          qrBtn.addEventListener('click', async () => {
+            try {
+              const res = await apiFetch(`/master/records/${rec.id}/qr?format=png`);
+              if (!res.ok) throw new Error(`QR failed (${res.status})`);
+              const blob = await res.blob();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `${rec.code}-qr.png`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 5000);
+            } catch (err) {
+              showMasterStatus(err instanceof Error ? err.message : String(err), true);
+            }
+          });
+
+          const printBtn = document.createElement('button');
+          printBtn.type = 'button';
+          printBtn.className = 'btn btn-secondary';
+          printBtn.style.padding = '3px 7px';
+          printBtn.textContent = rec.type === 'letter' || rec.type === 'form' ? 'Form+QR' : 'Label';
+          printBtn.title = 'Open offline A4 printable template with QR code';
+          printBtn.addEventListener('click', async () => {
+            try {
+              const res = await apiFetch(`/master/records/${rec.id}/printable-form`);
+              if (!res.ok) throw new Error(`Printable form failed (${res.status})`);
+              const html = await res.text();
+              const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              window.open(url, '_blank', 'noopener');
+              setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (err) {
+              showMasterStatus(err instanceof Error ? err.message : String(err), true);
+            }
+          });
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
@@ -1236,7 +1290,7 @@
             if (fullTextArea.value) await verifyAgainstMaster(fullTextArea.value);
           });
 
-          actions.append(editBtn, delBtn);
+          actions.append(qrBtn, printBtn, editBtn, delBtn);
           top.append(left, actions);
 
           const txt = document.createElement('div');
@@ -1544,6 +1598,7 @@
       libSearchBtn.addEventListener('click', () => loadMasterLibrary());
 
       const activePageMatchPanels = new Map();
+      const activePageVerInputs = new Map();
 
       function badgeToneForMatchStatus(status) {
         if (status === 'MATCHED') return 'ok';
@@ -1579,7 +1634,7 @@
 
         const title = document.createElement('strong');
         title.style.fontSize = '12px';
-        title.textContent = 'Safe Master Reference Match';
+        title.textContent = 'Matched from Master Library';
 
         const badges = document.createElement('div');
         badges.style.display = 'flex';
@@ -1618,6 +1673,29 @@
           const label = document.createElement('strong');
           label.textContent = `[${m.record.code}] (${m.record.type} · ${m.record.language}) — Score ${m.score}%`;
 
+          const btnGroup = document.createElement('div');
+          btnGroup.style.display = 'flex';
+          btnGroup.style.gap = '6px';
+          btnGroup.style.flexWrap = 'wrap';
+
+          const copyTmplBtn = document.createElement('button');
+          copyTmplBtn.type = 'button';
+          copyTmplBtn.className = 'btn btn-secondary';
+          copyTmplBtn.style.padding = '3px 8px';
+          copyTmplBtn.style.fontSize = '11px';
+          copyTmplBtn.textContent = 'Copy Template → Verified Text';
+          copyTmplBtn.addEventListener('click', () => {
+            const verEl = activePageVerInputs.get(p.pageNumber);
+            if (!verEl) return;
+            const fieldLines = (p.suggestedFields || [])
+              .map((s) => `${s.code}: ${s.suggestedValue}`)
+              .join('\n');
+            verEl.value = fieldLines
+              ? `${m.record.verifiedText}\n\nDetected Codes / Fields:\n${fieldLines}`
+              : m.record.verifiedText;
+            verEl.focus();
+          });
+
           const rejectBtn = document.createElement('button');
           rejectBtn.type = 'button';
           rejectBtn.className = 'btn btn-danger';
@@ -1631,7 +1709,8 @@
               rejectBtn.disabled = false;
             });
           });
-          top.append(label, rejectBtn);
+          btnGroup.append(copyTmplBtn, rejectBtn);
+          top.append(label, btnGroup);
 
           const masterPre = document.createElement('pre');
           masterPre.className = 'page-text';
@@ -1701,8 +1780,8 @@
           none.style.fontSize = '11px';
           none.style.color = 'var(--muted)';
           none.textContent = p.status === 'OCR_UNRELIABLE'
-            ? 'Abstained: OCR output reliability/legibility below safe matching floor.'
-            : 'No reliable Master letter/form match found (system safely abstained).';
+            ? 'OCR text legibility too low for automatic full-document matching (raw OCR preserved above).'
+            : 'No matching letter/form found in Master Library.';
           panel.appendChild(none);
         }
 
@@ -1710,7 +1789,7 @@
           const suggTitle = document.createElement('div');
           suggTitle.style.fontSize = '11px';
           suggTitle.style.color = 'var(--muted)';
-          suggTitle.textContent = 'Suggested Fields (Original OCR → Master Vocabulary):';
+          suggTitle.textContent = 'Matched Master Items / Terms Found in Text:';
           const row = document.createElement('div');
           row.className = 'sugg-row';
           for (const s of p.suggestedFields) {
@@ -1908,6 +1987,7 @@
 
         pagesGrid.innerHTML = '';
         activePageMatchPanels.clear();
+        activePageVerInputs.clear();
 
         for (const page of doc.pages || []) {
           const extPage = extPages.find((p) => p.pageNumber === page.number);
@@ -1938,7 +2018,14 @@
               createBadge(`legibility:${page.legibility}`, page.legibility === 'clear' ? 'ok' : 'warn'),
             );
           }
-          for (const f of page.flags || []) right.appendChild(createBadge(f, 'warn'));
+          for (const f of page.flags || []) {
+            const flagBadge = createBadge(f, f === 'LOW_RESOLUTION' ? 'err' : 'warn');
+            if (f === 'LOW_RESOLUTION') {
+              flagBadge.title =
+                'Image longest side < 1200px; re-capture at >= 1500px (300 DPI) for cleaner printed headers, numbers & QR scans.';
+            }
+            right.appendChild(flagBadge);
+          }
           head.append(left, right);
 
           const body = document.createElement('div');
@@ -1952,21 +2039,51 @@
           void loadImageUrl(`/documents/${doc.id}/pages/${page.number}/image`, img);
 
           const rightCol = document.createElement('div');
-          const split = document.createElement('div');
-          split.className = 'page-split';
-
           const ocrBox = document.createElement('div');
           const ocrLabel = document.createElement('div');
           ocrLabel.style.fontSize = '11px';
           ocrLabel.style.color = 'var(--muted)';
           ocrLabel.style.marginBottom = '4px';
-          ocrLabel.textContent = 'Raw OCR Output (Never Overwritten)';
+          ocrLabel.textContent = 'Extracted OCR Text (Original — Never Overwritten)';
           const pre = document.createElement('pre');
           pre.className = 'page-text';
           pre.textContent = rawOcr || '(empty text)';
           ocrBox.append(ocrLabel, pre);
 
+          rightCol.appendChild(ocrBox);
+
+          if ((page.flags || []).includes('LOW_RESOLUTION')) {
+            const lowResTip = document.createElement('div');
+            lowResTip.className = 'status-box error visible';
+            lowResTip.style.marginTop = '8px';
+            lowResTip.textContent =
+              'Low-resolution upload (< 1200px). For clearer printed text and barcodes, upload high-res photos (>= 1500px / 300 DPI).';
+            rightCol.appendChild(lowResTip);
+          }
+
+          const matchPanel = document.createElement('div');
+          matchPanel.className = 'match-panel';
+          activePageMatchPanels.set(page.number, matchPanel);
+          if (extPage?.masterMatch) {
+            renderPageMatchPanel(doc.id, extPage.masterMatch, matchPanel);
+          }
+          rightCol.appendChild(matchPanel);
+
+          const editDrawer = document.createElement('details');
+          editDrawer.style.marginTop = '10px';
+          editDrawer.style.border = '1px solid var(--border)';
+          editDrawer.style.borderRadius = '8px';
+          editDrawer.style.padding = '8px 10px';
+          const editSummary = document.createElement('summary');
+          editSummary.style.cursor = 'pointer';
+          editSummary.style.fontSize = '12px';
+          editSummary.style.fontWeight = '600';
+          editSummary.style.color = 'var(--muted)';
+          editSummary.textContent = 'Optional: Correct OCR Text or Save to Master Library';
+          editDrawer.appendChild(editSummary);
+
           const verBox = document.createElement('div');
+          verBox.style.marginTop = '8px';
           const verLabel = document.createElement('div');
           verLabel.style.fontSize = '11px';
           verLabel.style.color = 'var(--accent)';
@@ -1975,9 +2092,8 @@
           const verInput = document.createElement('textarea');
           verInput.className = 'verified-textarea';
           verInput.value = rawOcr;
+          activePageVerInputs.set(page.number, verInput);
           verBox.append(verLabel, verInput);
-
-          split.append(ocrBox, verBox);
 
           const metaGrid = document.createElement('div');
           metaGrid.className = 'grid-2';
@@ -2096,12 +2212,9 @@
             }
           });
 
-          const matchPanel = document.createElement('div');
-          matchPanel.className = 'match-panel';
-          activePageMatchPanels.set(page.number, matchPanel);
-
           actionsRow.append(saveCorrBtn, addMasterBtn, pageMsg);
-          rightCol.append(split, metaGrid, actionsRow, matchPanel);
+          editDrawer.append(verBox, metaGrid, actionsRow);
+          rightCol.appendChild(editDrawer);
           body.append(imgWrap, rightCol);
           card.append(head, body);
           pagesGrid.appendChild(card);

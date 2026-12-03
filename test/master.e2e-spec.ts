@@ -198,5 +198,21 @@ describe('M1 Master Library CRUD, Attachments & No-OCR Import (e2e)', () => {
     expect(commitRes.body.records[0].code).toBe('INV-900');
     expect(commitRes.body.records[0].type).toBe('form');
     expect(commitRes.body.records[0].fields.site).toBe('Bole Site');
+
+    // Offline QR generation + printable A4 form template HTML
+    const recordId = commitRes.body.records[0].id as string;
+    const qrPngRes = await request(app.getHttpServer())
+      .get(`/master/records/${recordId}/qr?format=png`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    expect(qrPngRes.headers['content-type']).toContain('image/png');
+
+    const printableRes = await request(app.getHttpServer())
+      .get(`/master/records/${recordId}/printable-form`)
+      .set('x-api-key', API_KEY)
+      .expect(200);
+    expect(printableRes.headers['content-type']).toContain('text/html');
+    expect(printableRes.text).toContain('INV-900');
+    expect(printableRes.text).toContain('<svg');
   });
 });
