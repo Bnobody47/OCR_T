@@ -242,12 +242,18 @@ export class SafeMatcherService {
       substantiveTokens.length < 2;
 
     if (isUnreliable) {
+      const barcodeOrCodeSuggestions = this.extractSuggestedFields(
+        rawText,
+        decodedBarcodes,
+        vocabRecords,
+        true,
+      );
       return {
         ocrText: rawText,
         status: 'OCR_UNRELIABLE',
         match: null,
         candidates: [],
-        suggestedFields: [],
+        suggestedFields: barcodeOrCodeSuggestions,
         decodedBarcodes,
         flags: ['OCR_UNRELIABLE'],
       };
@@ -634,6 +640,7 @@ export class SafeMatcherService {
     rawText: string,
     barcodes: DecodedBarcode[],
     vocabRecords: MasterRecord[],
+    highPrecisionOnly = false,
   ): SuggestedFieldMatch[] {
     if (vocabRecords.length === 0) return [];
 
@@ -663,8 +670,32 @@ export class SafeMatcherService {
       }
     }
 
-    if (qTokens.length < MIN_SUGGESTION_TOKENS) {
-      return Array.from(suggestions.values());
+    // 1b. Exact printed/written item & action codes (e.g. MAT-CMT-OPC, UNIT-BAG, ACT-OUT)
+    const anchorCodes = extractAnchors(rawText).codes;
+    for (const codeCandidate of anchorCodes) {
+      for (const rec of vocabRecords) {
+        if (rec.code.trim().toUpperCase() === codeCandidate) {
+          const existing = suggestions.get(rec.id);
+          if (!existing || existing.score < 100) {
+            suggestions.set(rec.id, {
+              recordId: rec.id,
+              code: rec.code,
+              type: rec.type,
+              label: rec.verifiedText,
+              originalText: codeCandidate,
+              suggestedValue: rec.verifiedText,
+              fields: rec.fields,
+              score: 100,
+              source: 'text',
+              evidenceTokens: [rec.code],
+            });
+          }
+        }
+      }
+    }
+
+    if (highPrecisionOnly || qTokens.length < MIN_SUGGESTION_TOKENS) {
+      return Array.from(suggestions.values()).sort((a, b) => b.score - a.score);
     }
 
     // 2. Bilingual phrase window matching against vocab entries & aliases
@@ -891,7 +922,28 @@ export class SafeMatcherService {
           imageBuffer = await this.storage.read(page.imagePath);
         }
       } catch {
-        // Optional barcode image scan falls back to text-only cleanly
+        // Optional barcode image scan falls back cleanly
+      }
+
+      let preDecodedBarcodes: DecodedBarcode[] | undefined;
+      if (imageBuffer) {
+        preDecodedBarcodes =
+          await this.barcodeDecoder.decodeBuffer(imageBuffer);
+      }
+      if (
+        (!preDecodedBarcodes || preDecodedBarcodes.length === 0) &&
+        page.originalPath &&
+        !page.originalPath.toLowerCase().endsWith('.pdf')
+      ) {
+        try {
+          if (await this.storage.exists(page.originalPath)) {
+            const origBuf = await this.storage.read(page.originalPath);
+            preDecodedBarcodes =
+              await this.barcodeDecoder.decodeBuffer(origBuf);
+          }
+        } catch {
+          // Optional original image fallback
+        }
       }
 
       const pageSource: 'OCR' | 'PDF_TEXT_LAYER' =
@@ -903,6 +955,7 @@ export class SafeMatcherService {
         pageLegibility: page.legibility,
         pageSource,
         imageBuffer,
+        decodedBarcodes: preDecodedBarcodes,
         recordsOverride: allRecords,
       });
 

@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": null,
+  "category": "negative_garbage",
+  "kind": "handwritten",
+  "language": "mixed",
+  "languageHints": ["am", "en"],
+  "ocrTextOverride": "# * ~ | ^ x y z < > = ?",
+  "ocrConfidence": 38,
+  "notes": "Negative control: low-confidence symbol noise must return OCR_UNRELIABLE"
+}

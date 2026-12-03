@@ -10,6 +10,8 @@ export interface PreprocessedPageImage {
   mimeType: 'image/png';
   width: number;
   height: number;
+  sourceWidth?: number;
+  sourceHeight?: number;
   profile: PreprocessingProfile;
 }
 
@@ -93,6 +95,8 @@ export class PreprocessingService {
       mimeType: 'image/png',
       width: info.width,
       height: info.height,
+      sourceWidth: meta.width ?? info.width,
+      sourceHeight: meta.height ?? info.height,
       profile: 'mild',
     };
   }
@@ -105,7 +109,7 @@ export class PreprocessingService {
     const width = meta.width ?? 0;
     const height = meta.height ?? 0;
     const longest = Math.max(width, height);
-    const strongTargetDim = Math.max(this.maxDim, 2400);
+    const strongTargetDim = Math.max(this.maxDim, 2600);
 
     let resized = oriented;
     if (longest > 0 && longest < 2400) {
@@ -143,11 +147,16 @@ export class PreprocessingService {
 
     const flattened = flattenIllumination(minGray, background, pixelCount);
 
-    // Keep clean grayscale (no fixed threshold) so Tesseract's adaptive Otsu binarizer preserves blue/light ink
-    const { data, info } = await sharp(flattened, {
+    // Keep clean grayscale; only apply median denoising on small/upscaled inputs so
+    // native high-res (>= 1400px) printed headers, punctuation, and QR corners stay sharp.
+    let pipeline = sharp(flattened, {
       raw: { width: rawInfo.width, height: rawInfo.height, channels: 1 },
-    })
-      .median(3)
+    });
+    if (longest > 0 && longest < 1400) {
+      pipeline = pipeline.median(3);
+    }
+
+    const { data, info } = await pipeline
       .normalize({ lower: 2, upper: 98 })
       .sharpen({ sigma: 0.8 })
       .toColourspace('b-w')
@@ -159,6 +168,8 @@ export class PreprocessingService {
       mimeType: 'image/png',
       width: info.width,
       height: info.height,
+      sourceWidth: width || info.width,
+      sourceHeight: height || info.height,
       profile: 'strong',
     };
   }

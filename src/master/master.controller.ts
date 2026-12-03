@@ -42,7 +42,9 @@ import {
   type MasterVerifyBody,
   type UpdateMasterRecordBody,
 } from './master.schemas.js';
+import { BarcodeWriterService } from './barcode-writer.js';
 import { MasterService } from './master.service.js';
+import { renderPrintableMasterForm } from './printable-form.js';
 import { SafeMatcherService } from './safe-matcher.service.js';
 
 @ApiTags('master')
@@ -52,6 +54,7 @@ export class MasterController {
   constructor(
     private readonly masterService: MasterService,
     @Optional() private readonly safeMatcher?: SafeMatcherService,
+    @Optional() private readonly barcodeWriter?: BarcodeWriterService,
   ) {}
 
   // ---- Master Library CRUD & Import Wizard (M1) ----
@@ -143,6 +146,54 @@ export class MasterController {
     );
     res.setHeader('Content-Type', mimeType);
     res.send(buffer);
+  }
+
+  @Get('records/:id/qr')
+  @ApiOkResponse({
+    description:
+      'Generate a crisp offline QR code (PNG or SVG) encoding the Master record code',
+  })
+  async getRecordQr(
+    @Param('id') id: string,
+    @Query('format') format: string | undefined,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!this.barcodeWriter) {
+      throw new BadRequestException('BarcodeWriterService is unavailable');
+    }
+    const record = await this.masterService.getRecord(id);
+    if (format === 'svg') {
+      const svg = await this.barcodeWriter.generateQrSvg(record.code);
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.send(svg);
+      return;
+    }
+    const png = await this.barcodeWriter.generateQrPng(record.code);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${record.code.replace(/[^A-Za-z0-9_-]/g, '_')}-qr.png"`,
+    );
+    res.send(png);
+  }
+
+  @Get('records/:id/printable-form')
+  @ApiOkResponse({
+    description:
+      'Render a print-ready A4 bilingual HTML form/label embedded with an offline QR code',
+  })
+  async getPrintableForm(
+    @Param('id') id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!this.barcodeWriter) {
+      throw new BadRequestException('BarcodeWriterService is unavailable');
+    }
+    const record = await this.masterService.getRecord(id);
+    const qrSvg = await this.barcodeWriter.generateQrSvg(record.code);
+    const html = renderPrintableMasterForm(record, qrSvg);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
   }
 
   @Post('import/preview')

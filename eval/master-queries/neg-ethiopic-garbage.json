@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": null,
+  "category": "negative_garbage",
+  "kind": "handwritten",
+  "language": "am",
+  "languageHints": ["am"],
+  "ocrTextOverride": "ኸቸኘጠጰፀ ዠየገጠ ጰጸፈ ከቸገዘ ጠጨኘ ቀበተቸ ተቸፐኘ",
+  "ocrConfidence": 82,
+  "notes": "Negative control: random Ethiopic syllable noise must return UNMATCHED or OCR_UNRELIABLE"
+}

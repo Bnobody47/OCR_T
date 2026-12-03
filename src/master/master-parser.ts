@@ -436,9 +436,22 @@ export function inferColumnLanguage(
   columnName: string,
   rows: Array<Record<string, string>>,
 ): MasterLanguage {
-  const lower = columnName.toLowerCase();
-  if (lower.includes('am') || lower.includes('amh')) return 'am';
-  if (lower.includes('en') || lower.includes('eng')) return 'en';
+  const nameTokens = columnName
+    .replace(/([a-z])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const hasAmTag =
+    nameTokens.includes('am') ||
+    nameTokens.includes('amh') ||
+    nameTokens.includes('amharic');
+  const hasEnTag =
+    nameTokens.includes('en') ||
+    nameTokens.includes('eng') ||
+    nameTokens.includes('english');
+  if (hasAmTag && hasEnTag) return 'mixed';
+  if (hasAmTag) return 'am';
+  if (hasEnTag) return 'en';
 
   let amCount = 0;
   let enCount = 0;
@@ -469,7 +482,7 @@ export function suggestImportMapping(
   };
 
   const codeColumn = findAny(['code', 'sku', 'id']);
-  const typeColumn = findAny(['type', 'kind']);
+  const typeColumn = findAny(['type', 'kind']) ?? findAny(['category']);
   const languageColumn = findAny(['language', 'lang']);
   const aliasesColumn = findAny(['aliases', 'alias']);
   const tagsColumn = findAny(['tags', 'tag']);
@@ -552,13 +565,21 @@ export function normalizeRecordType(
   ) {
     return l;
   }
-  if (l === 'material' || l === 'stationery' || l === 'inventory') {
+  if (
+    l === 'material' ||
+    l === 'stationery' ||
+    l === 'inventory' ||
+    l === 'tool' ||
+    l === 'fuel' ||
+    l === 'consumable'
+  ) {
     return 'item';
   }
   if (l === 'staff' || l === 'employee') return 'person';
   if (l === 'location') return 'site';
   if (
     l === 'movement' ||
+    l === 'header' ||
     l === 'letter_header' ||
     l === 'honorific' ||
     l === 'salutation' ||

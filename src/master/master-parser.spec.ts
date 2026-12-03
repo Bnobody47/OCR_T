@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PdfService } from '../ingestion/pdf.service.js';
 import {
+  normalizeRecordType,
   parseCsvOrTsv,
   parseTabularImport,
   parseXlsxRows,
+  suggestImportMapping,
 } from './master-parser.js';
 
 function crc32(buf: Buffer): number {
@@ -185,5 +187,43 @@ describe('master-parser (M1 XLSX & No-OCR Import)', () => {
         scannedPdf,
       ),
     ).rejects.toThrow('Scanned or image-only PDFs cannot be OCR-imported');
+  });
+
+  it('maps inventory CSV categories (material/unit/movement/header/closing) cleanly', () => {
+    const suggested = suggestImportMapping(
+      [
+        'code',
+        'category',
+        'am_name',
+        'en_name',
+        'aliases',
+        'unit',
+        'direction_hint',
+      ],
+      [
+        {
+          code: 'MAT-CMT-OPC',
+          category: 'material',
+          am_name: 'ሲሚንቶ ኦፒሲ',
+          en_name: 'OPC Cement',
+          aliases: 'ሲሚንቶ|Cement',
+          unit: 'bag',
+          direction_hint: '',
+        },
+      ],
+    );
+    expect(suggested.codeColumn).toBe('code');
+    expect(suggested.typeColumn).toBe('category');
+    expect(suggested.verifiedTextColumns).toEqual(['am_name', 'en_name']);
+    expect(suggested.aliasesColumn).toBe('aliases');
+    expect(suggested.fieldsMap.directionHint).toBe('direction_hint');
+    expect(suggested.languageByColumn.am_name).toBe('am');
+    expect(suggested.languageByColumn.en_name).toBe('en');
+
+    expect(normalizeRecordType('material', 'phrase')).toBe('item');
+    expect(normalizeRecordType('unit', 'phrase')).toBe('unit');
+    expect(normalizeRecordType('movement', 'item')).toBe('phrase');
+    expect(normalizeRecordType('header', 'item')).toBe('phrase');
+    expect(normalizeRecordType('closing', 'item')).toBe('phrase');
   });
 });

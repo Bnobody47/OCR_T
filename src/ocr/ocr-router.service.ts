@@ -226,7 +226,10 @@ export class OcrRouterService {
       languageHints: input.languageHints,
       pageNumber: input.pageNumber,
     });
-    const flags = computeGenericPageFlags(result);
+    const flags = this.withResolutionFlag(
+      computeGenericPageFlags(result),
+      preprocessedImage,
+    );
 
     return {
       result,
@@ -278,7 +281,10 @@ export class OcrRouterService {
     );
 
     if (gate.accepted) {
-      const flags = computeGenericPageFlags(primaryResult);
+      const flags = this.withResolutionFlag(
+        computeGenericPageFlags(primaryResult),
+        primaryPreprocessed,
+      );
       return {
         result: primaryResult,
         providerName: primary.name,
@@ -304,12 +310,13 @@ export class OcrRouterService {
           reason: gate.reason,
         },
       );
-      const flags = [
-        ...new Set([
+      const flags = this.withResolutionFlag(
+        [
           ...computeGenericPageFlags(primaryResult),
           GENERIC_FLAGS.LOW_LEGIBILITY,
-        ]),
-      ];
+        ],
+        primaryPreprocessed,
+      );
       return {
         result: primaryResult,
         providerName: primary.name,
@@ -356,13 +363,14 @@ export class OcrRouterService {
           error: fallbackResult.error,
         },
       );
-      const flags = [
-        ...new Set([
+      const flags = this.withResolutionFlag(
+        [
           ...computeGenericPageFlags(primaryResult),
           GENERIC_FLAGS.LOW_LEGIBILITY,
           'AI_FALLBACK_FAILED',
-        ]),
-      ];
+        ],
+        primaryPreprocessed,
+      );
       return {
         result: primaryResult,
         providerName: primary.name,
@@ -381,7 +389,10 @@ export class OcrRouterService {
       };
     }
 
-    const fallbackFlags = computeGenericPageFlags(fallbackResult.data);
+    const fallbackFlags = this.withResolutionFlag(
+      computeGenericPageFlags(fallbackResult.data),
+      fallbackPreprocessed,
+    );
 
     return {
       result: fallbackResult.data,
@@ -427,5 +438,25 @@ export class OcrRouterService {
 
   private isFallbackAvailable(fallbackName: string): boolean {
     return this.registry.listNames().includes(fallbackName);
+  }
+
+  private withResolutionFlag(
+    flags: string[],
+    preprocessed: PreprocessedPageImage,
+  ): string[] {
+    const out = new Set(flags);
+    if (
+      preprocessed.sourceWidth !== undefined &&
+      preprocessed.sourceHeight !== undefined
+    ) {
+      const longest = Math.max(
+        preprocessed.sourceWidth,
+        preprocessed.sourceHeight,
+      );
+      if (longest > 0 && longest < 1200) {
+        out.add(GENERIC_FLAGS.LOW_RESOLUTION);
+      }
+    }
+    return [...out];
   }
 }

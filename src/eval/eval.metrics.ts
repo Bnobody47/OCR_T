@@ -64,6 +64,12 @@ export interface EvalTargets {
       minDateAccuracy?: number;
     };
   };
+  masterMatching?: {
+    minTop1Accuracy?: number;
+    maxFalseMatchRate?: number;
+    maxGarbageFalseMatchRate?: number;
+    minAbstentionRateOnNegative?: number;
+  };
 }
 
 export interface TargetCheckResult {

@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": null,
+  "category": "negative_garbage",
+  "kind": "handwritten",
+  "language": "en",
+  "languageHints": ["en"],
+  "ocrTextOverride": "qxzw vbnm plkj hgfd zxcv mnbv qazx wsxc plok",
+  "ocrConfidence": 82,
+  "notes": "Negative control: random Latin noise must return UNMATCHED"
+}

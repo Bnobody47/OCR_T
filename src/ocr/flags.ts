@@ -2,6 +2,7 @@ import type { TranscribeResult } from './ocr-provider.interface.js';
 
 export const GENERIC_FLAGS = {
   LOW_LEGIBILITY: 'LOW_LEGIBILITY',
+  LOW_RESOLUTION: 'LOW_RESOLUTION',
   HANDWRITING_DETECTED: 'HANDWRITING_DETECTED',
   SCRIPT_MISMATCH: 'SCRIPT_MISMATCH',
   EMPTY_TEXT: 'EMPTY_TEXT',

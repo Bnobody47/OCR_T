@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": null,
+  "category": "negative_unrelated",
+  "kind": "printed",
+  "language": "en",
+  "languageHints": ["en"],
+  "ocrTextOverride": "Ref No: HR-2026-88 Date: 2026-09-14 To: Payroll Department From: Human Resources Dear Sir Please approve annual leave schedule Thanks Regards",
+  "ocrConfidence": 92,
+  "notes": "Negative control: unrelated stopword-rich HR memo must abstain rather than false-matching inventory letters"
+}

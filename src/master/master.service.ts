@@ -378,7 +378,59 @@ export class MasterService implements OnModuleInit {
     this.logger.log('Seeded generic Amharic/English starter vocabulary', {
       importedCount: committed.importedCount,
     });
-    return { seeded: true, importedCount: committed.importedCount };
+
+    let totalImported = committed.importedCount;
+    const invPath = path.resolve(
+      process.cwd(),
+      'assets',
+      'master',
+      'amharic-english-inventory-master.csv',
+    );
+    try {
+      const invBuf = await fs.readFile(invPath);
+      const invPreview = await this.previewImport({
+        buffer: invBuf,
+        originalname: 'amharic-english-inventory-master.csv',
+        mimetype: 'text/csv',
+      });
+      const invCommit = await this.commitImport({
+        importId: invPreview.importId,
+        defaultType: 'phrase',
+        defaultLanguage: 'mixed',
+        tags: [STARTER_TAG, 'inventory-master'],
+        mapping: invPreview.suggestedMapping,
+      });
+      totalImported += invCommit.importedCount;
+    } catch {
+      // Optional expanded inventory CSV
+    }
+
+    const formsPath = path.resolve(
+      process.cwd(),
+      'assets',
+      'master',
+      'starter-forms.csv',
+    );
+    try {
+      const formsBuf = await fs.readFile(formsPath);
+      const formsPreview = await this.previewImport({
+        buffer: formsBuf,
+        originalname: 'starter-forms.csv',
+        mimetype: 'text/csv',
+      });
+      const formsCommit = await this.commitImport({
+        importId: formsPreview.importId,
+        defaultType: 'form',
+        defaultLanguage: 'mixed',
+        tags: [STARTER_TAG, 'printable-form'],
+        mapping: formsPreview.suggestedMapping,
+      });
+      totalImported += formsCommit.importedCount;
+    } catch {
+      // Optional starter forms CSV
+    }
+
+    return { seeded: true, importedCount: totalImported };
   }
 
   async listRecords(query: Partial<ListMasterRecordsQuery> = {}) {

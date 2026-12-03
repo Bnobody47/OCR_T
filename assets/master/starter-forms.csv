@@ -1,0 +1,3 @@
+code,type,language,verifiedText,aliases,category,refNo,site
+FRM-INV-OUT,form,mixed,Stock Issue Voucher / የዕቃ ወጪ ደብዳቤ | Ref No | Date | From Warehouse | To Site | Issue Construction Materials | Item Code | Qty | Unit | Approved Signature | Stamp,FRM-INV-OUT;Stock Issue Voucher;የዕቃ ወጪ;Material Issue Note,inventory_issue,,
+FRM-INV-IN,form,mixed,Stock Receipt Voucher / የዕቃ ገቢ ደብዳቤ | Ref No | Date | From Supplier | To Warehouse | Received Construction Materials | Item Code | Qty | Unit | Storekeeper Signature | Stamp,FRM-INV-IN;Stock Receipt Voucher;የዕቃ ገቢ;Goods Received Note,inventory_receipt,,

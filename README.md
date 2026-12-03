@@ -1,14 +1,14 @@
-# OCR Service for Amharic and English Documents
+# Offline Amharic & English OCR + Master Reference Service
 
-NestJS backend service for OCR and structured extraction on printed, handwritten, and mixed Amharic (Ethiopic script) and English documents.
+100% local, offline NestJS backend service for OCR, PDF text-layer extraction, and evidence-gated Master Library matching on printed, handwritten, and mixed Amharic (Ethiopic script) and English documents. No external AI API calls, no network access at runtime, and no Python required.
 
-See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the full architecture, pipeline, and milestone roadmap.
+See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the domain specification.
 
 ## Prerequisites
 
 - **Node.js** 22+ and **npm** 10+
-- **PostgreSQL** 16+ (or Docker Desktop via `docker-compose.yml`)
-- **Redis** 7+ (required from M2 onwards for BullMQ)
+- **PostgreSQL** 16+ (or Docker Desktop via `docker-compose.yml`) for full server mode
+- **Redis** 7+ (BullMQ job queue in full server mode)
 
 ## Setup
 
@@ -21,32 +21,33 @@ See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the full architecture, pi
    ```bash
    cp .env.example .env
    ```
-   By default, `OCR_ROUTING=cascade` runs **local PDF text extraction + local Tesseract (`eng` + `amh`) first (0 AI tokens)** and only escalates hard/handwritten/low-quality pages to the configured fallback (`openai` via `https://api.openai.com/v1` using `OPENAI_API_KEY` + `OPENAI_MODEL`, or `gemini`). Set `DATABASE_URL` and `API_KEY` for full server mode.
+   Defaults run 100% locally using PDF text-layer extraction (`mupdf`), local Tesseract (`eng` + `amh`), local WASM QR/1D barcode decoding (`zxing-wasm`), and strict Safe Matching thresholds (`MATCH_THRESHOLD=85`, `MATCH_MARGIN=10`, `MIN_ANCHORS=3`, `MATCH_MIN_CONFIDENCE=55`).
 
-3. **Start PostgreSQL and Redis (Docker Compose):**
+3. **Start PostgreSQL and Redis (full server mode):**
    ```bash
    docker compose up -d
-   ```
-
-4. **Generate Prisma client and run database migrations:**
-   ```bash
    npx prisma generate
    npx prisma migrate dev
    ```
 
-5. **Run the server (or local workbench UI without Docker):**
-   - **Full server** (requires Postgres + Redis):
-     ```bash
-     npm run start:dev
-     ```
-   - **Standalone local UI mode** (no Postgres, Redis, or `x-api-key` required; runs local Tesseract + PDF text layer in memory):
+4. **Run the app:**
+   - **Standalone Local Workbench UI** (no Postgres, Redis, or `x-api-key` required):
      ```bash
      npm run ui
      ```
+   - **Full API server** (requires Postgres + Redis; protected routes expect `x-api-key`):
+     ```bash
+     npm run start:dev
+     ```
    - Web UI: `http://localhost:3000/ui`
    - Swagger API docs: `http://localhost:3000/docs`
-   - Health check: `GET http://localhost:3000/health` (unauthenticated)
-   - Protected API routes in full server mode require the `x-api-key` header matching `API_KEY`.
+   - Health check: `GET http://localhost:3000/health`
+
+## Master Library & Safe Matching Architecture
+
+- **Human-Authored Master Library (`storage/master/library.json`):** Typed records (`letter`, `form`, `item`, `person`, `site`, `unit`, `phrase`), supporting multi-photo attachments (`sourceImages[]`) and CSV/TSV/XLSX/JSON/text-PDF import via two-step preview/commit (`/master/import/preview`, `/master/import/commit`). Images and scanned PDFs are blocked from import so handwriting OCR output never pollutes Master data.
+- **Verification & Training Data Capture:** Per-page human review saves verified pairs (`image` + `verifiedText` + fields) to `storage/verified/samples.jsonl` (`POST /documents/:id/pages/:n/correction`), promotes verified pages directly to the Master Library (`POST /documents/:id/pages/:n/add-to-master`), and exports JSONL (`GET /export/training-data`). Raw `ocrText` is never overwritten.
+- **Safe Evidence-Gated Matcher & Offline Barcodes:** `POST /documents/:id/match` decodes QR/1D barcodes offline, filters garbage/low-confidence OCR (`OCR_UNRELIABLE`), matches `letter`/`form` records with IDF weights + length-scaled fuzzy rules + Ethiopic homophone normalization + token order coherence, surfaces `NUMBER_MISMATCH` alerts beside untouched raw OCR, suggests `item`/`unit`/`person`/`site`/`phrase` values in `suggestedFields`, and persists human confirmations to `storage/confirmations/confirmations.jsonl` (`POST /documents/:id/pages/:n/confirm-match`).
 
 ## Scripts
 
@@ -55,15 +56,14 @@ See [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the full architecture, pi
 - `npm run format` — format with Prettier
 - `npm test` — run unit tests (Vitest)
 - `npm run test:e2e` — run end-to-end tests (Vitest)
-- `npm run try -- <image-or-pdf> [--provider tesseract|gemini|fake] [--routing cascade|vlm_only] [--lang am,en]` — run preprocessing + OCR (or PDF text-layer extraction + cascade) on a local image or PDF and print metadata, routing, flags, and transcribed text
-- `npm run eval -- --providers tesseract,cascade,gemini,fake --dataset ./eval/dataset` — run the evaluation harness and write Markdown + CSV reports to `eval/reports/`
+- `npm run try -- <image-or-pdf> [--provider tesseract|fake] [--lang am,en]` — inspect local preprocessing, PDF text extraction, flags, and OCR output on one file
+- `npm run eval -- --mode all --dataset ./eval/dataset --master-queries ./eval/master-queries` — run OCR evaluation, Master Library safe-matching evaluation, and SHA-256 anti-leakage checks
 
-## Evaluation Dataset (~40 Real Documents)
+## Evaluation & Anti-Leakage Testing
 
-1. Place paired files inside `eval/dataset/`: `<id>.<jpg|png|webp|pdf>` and `<id>.json`.
-2. See [eval/dataset/README.md](eval/dataset/README.md) for the ground-truth JSON structure and the recommended 40-document mix (15 printed across Amharic/English/mixed + PDFs, 15 handwritten, 10 mixed forms with stamps/signatures).
-3. Adjust pass/fail thresholds in [eval/targets.json](eval/targets.json) and run:
-   ```bash
-   node dist/cli/eval.js --providers tesseract,cascade,gemini --dataset ./eval/dataset
+1. **OCR Evaluation (`eval/dataset/`):** Place held-out paired files `<id>.<jpg|png|webp|pdf>` and `<id>.json` (schema in [eval/dataset/README.md](eval/dataset/README.md)). Reports write to `eval/reports/latest.md` and `eval/reports/latest.csv`.
+2. **Master Safe-Matching Evaluation (`eval/master-queries/`):** Place held-out positive queries and negative controls (schema in [eval/master-queries/README.md](eval/master-queries/README.md)). Every run verifies zero SHA-256 hash overlap with `MasterRecord.sourceImages[]` and writes `eval/reports/master-latest.md` and `eval/reports/master-latest.csv`.
+3. Pass/fail thresholds live in [eval/targets.json](eval/targets.json). On Windows PowerShell after building:
+   ```powershell
+   node dist/cli/eval.js --mode all --dataset ./eval/dataset --master-queries ./eval/master-queries
    ```
-   *(On Windows PowerShell, invoke `node dist/cli/eval.js ...` after `npm run build`, or `npm run eval -- --providers=tesseract,cascade`.)*

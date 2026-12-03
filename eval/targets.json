@@ -43,5 +43,11 @@
       "minUnitAccuracy": 0.90,
       "minDateAccuracy": 0.85
     }
+  },
+  "masterMatching": {
+    "minTop1Accuracy": 0.90,
+    "maxFalseMatchRate": 0.02,
+    "maxGarbageFalseMatchRate": 0.00,
+    "minAbstentionRateOnNegative": 0.95
   }
 }

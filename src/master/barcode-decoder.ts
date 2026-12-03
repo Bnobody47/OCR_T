@@ -39,13 +39,43 @@ async function ensureOfflineZXingReader(): Promise<void> {
   return wasmInitPromise;
 }
 
+const READER_OPTIONS = {
+  tryHarder: true,
+  tryRotate: true,
+  tryInvert: true,
+  tryDownscale: true,
+  maxNumberOfSymbols: 10,
+} as const;
+
 @Injectable()
 export class BarcodeDecoderService {
   private readonly logger = new Logger(BarcodeDecoderService.name);
 
+  private extractValidBarcodes(
+    results: Awaited<ReturnType<typeof readBarcodes>>,
+  ): DecodedBarcode[] {
+    const seen = new Set<string>();
+    const decoded: DecodedBarcode[] = [];
+    for (const r of results) {
+      if (!r.isValid) continue;
+      const text = (r.text ?? '').trim();
+      if (!text) continue;
+      const dedupKey = `${r.format}::${text}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      decoded.push({
+        format: String(r.format),
+        text,
+        bytesLength: r.bytes?.byteLength ?? text.length,
+      });
+    }
+    return decoded;
+  }
+
   /**
    * Decodes QR codes and 1D barcodes from an image buffer 100% offline using
    * the local zxing_reader.wasm bundled in node_modules (zero network calls).
+   * Falls back to a contrast-normalized grayscale pass if the first pass finds nothing.
    * Non-image or corrupt buffers safely return an empty list.
    */
   async decodeBuffer(buffer: Buffer | Uint8Array): Promise<DecodedBarcode[]> {
@@ -54,30 +84,24 @@ export class BarcodeDecoderService {
     try {
       await ensureOfflineZXingReader();
       const pngBuffer = await sharp(buffer).rotate().png().toBuffer();
-
-      const results = await readBarcodes(new Uint8Array(pngBuffer), {
-        tryHarder: true,
-        tryRotate: true,
-        tryInvert: true,
-        maxNumberOfSymbols: 10,
-      });
-
-      const seen = new Set<string>();
-      const decoded: DecodedBarcode[] = [];
-      for (const r of results) {
-        if (!r.isValid) continue;
-        const text = (r.text ?? '').trim();
-        if (!text) continue;
-        const dedupKey = `${r.format}::${text}`;
-        if (seen.has(dedupKey)) continue;
-        seen.add(dedupKey);
-        decoded.push({
-          format: String(r.format),
-          text,
-          bytesLength: r.bytes?.byteLength ?? text.length,
-        });
+      const firstPass = this.extractValidBarcodes(
+        await readBarcodes(new Uint8Array(pngBuffer), READER_OPTIONS),
+      );
+      if (firstPass.length > 0) {
+        return firstPass;
       }
-      return decoded;
+
+      // Pass 2: contrast-normalized sharpened grayscale recovers low-contrast phone photos
+      const enhancedBuffer = await sharp(buffer)
+        .rotate()
+        .grayscale()
+        .normalize({ lower: 2, upper: 98 })
+        .sharpen({ sigma: 0.7 })
+        .png()
+        .toBuffer();
+      return this.extractValidBarcodes(
+        await readBarcodes(new Uint8Array(enhancedBuffer), READER_OPTIONS),
+      );
     } catch (error) {
       this.logger.debug(
         `Offline barcode scan skipped/empty: ${error instanceof Error ? error.message : String(error)}`,
