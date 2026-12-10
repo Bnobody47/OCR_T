@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": "FRM-INV-IN",
+  "category": "positive",
+  "kind": "printed",
+  "language": "mixed",
+  "languageHints": ["am", "en"],
+  "ocrTextOverride": "Stock Receipt Voucher የእቃ ገቢ ደብዳቤ Ref No Date From Supplier To Warehouse Received Construction Materials Item Code Qty Storekeeper Signature",
+  "ocrConfidence": 87,
+  "notes": "Held-out positive receipt voucher with Ethiopic homophone የእቃ vs የዕቃ"
+}

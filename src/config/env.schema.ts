@@ -23,12 +23,18 @@ export const envSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(4),
   JOB_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(120000),
 
-  OCR_PROVIDER: z.enum(['fake', 'tesseract']).default('fake'),
+  OCR_PROVIDER: z
+    .enum(['fake', 'tesseract', 'tesseract_hw', 'local_htr'])
+    .default('fake'),
   OCR_ROUTING: z.enum(['vlm_only', 'cascade', 'compare']).default('vlm_only'),
   CASCADE_PRIMARY_PROVIDER: z.string().min(1).default('tesseract'),
   CASCADE_FALLBACK_PROVIDER: z.string().min(1).default('tesseract'),
   CASCADE_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(72),
   TESSDATA_DIR: z.string().min(1).default('./assets/tessdata'),
+  TESSERACT_AM_MODEL: z.string().min(1).default('amh'),
+  TESSERACT_HW_AM_MODEL: z.string().min(1).default('amh_hw'),
+  HTR_MODEL_PATH: z.string().min(1).default('./assets/htr/bilingual_htr.onnx'),
+  HTR_VOCAB_PATH: z.string().min(1).default('./assets/htr/vocab.json'),
   REVIEW_POLICY: z.enum(['strict', 'balanced']).default('strict'),
 
   MAX_ITEM_QUANTITY: z.coerce.number().positive().default(1000000),

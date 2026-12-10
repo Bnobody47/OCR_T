@@ -4,6 +4,7 @@ import type { EnvConfig } from '../config/env.schema.js';
 import {
   PreprocessingService,
   type PreprocessedPageImage,
+  type PreprocessingMode,
   type PreprocessingProfile,
 } from '../preprocessing/preprocessing.service.js';
 import {
@@ -26,6 +27,7 @@ export interface RoutePageInput {
   pageNumber: number;
   requestedProvider?: string | null;
   routingModeOverride?: RoutingMode;
+  notebookClean?: boolean;
 }
 
 export interface RoutePageResult {
@@ -216,9 +218,13 @@ export class OcrRouterService {
       .handwriting
       ? 'mild'
       : 'strong';
+    const preprocessMode: PreprocessingMode = input.notebookClean
+      ? 'notebook_clean'
+      : 'standard';
     const preprocessedImage = await this.preprocessing.preprocess(
       input.originalImageBuffer,
       preprocessProfile,
+      preprocessMode,
     );
     const result = await provider.transcribe({
       image: preprocessedImage.buffer,
@@ -262,9 +268,13 @@ export class OcrRouterService {
       .handwriting
       ? 'mild'
       : 'strong';
+    const primaryMode: PreprocessingMode = input.notebookClean
+      ? 'notebook_clean'
+      : 'standard';
     const primaryPreprocessed = await this.preprocessing.preprocess(
       input.originalImageBuffer,
       primaryProfile,
+      primaryMode,
     );
 
     const primaryResult = await primary.transcribe({
@@ -301,7 +311,7 @@ export class OcrRouterService {
       };
     }
 
-    if (!this.isFallbackAvailable(fallbackName)) {
+    if (!(await this.isFallbackAvailable(fallbackName))) {
       this.logger.warn(
         'Cascade escalation needed but fallback is unconfigured',
         {
@@ -436,8 +446,15 @@ export class OcrRouterService {
     }
   }
 
-  private isFallbackAvailable(fallbackName: string): boolean {
-    return this.registry.listNames().includes(fallbackName);
+  private async isFallbackAvailable(fallbackName: string): Promise<boolean> {
+    if (!this.registry.listNames().includes(fallbackName)) {
+      return false;
+    }
+    const fallback = this.registry.get(fallbackName);
+    if (typeof fallback.isAvailable === 'function') {
+      return Boolean(await fallback.isAvailable());
+    }
+    return true;
   }
 
   private withResolutionFlag(

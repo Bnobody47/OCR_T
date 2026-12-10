@@ -925,33 +925,35 @@ export class SafeMatcherService {
       )?.routing?.primaryConfidence;
 
       let imageBuffer: Buffer | undefined;
+      let originalImageBuffer: Buffer | undefined;
       try {
+        if (
+          page.originalPath &&
+          !page.originalPath.toLowerCase().endsWith('.pdf') &&
+          (await this.storage.exists(page.originalPath))
+        ) {
+          originalImageBuffer = await this.storage.read(page.originalPath);
+        }
         if (await this.storage.exists(page.imagePath)) {
           imageBuffer = await this.storage.read(page.imagePath);
         }
       } catch {
-        // Optional barcode image scan falls back cleanly
+        // Optional image/barcode scan falls back cleanly
       }
 
+      const activeImageBuffer = originalImageBuffer ?? imageBuffer;
       let preDecodedBarcodes: DecodedBarcode[] | undefined;
-      if (imageBuffer) {
+      if (activeImageBuffer) {
         preDecodedBarcodes =
-          await this.barcodeDecoder.decodeBuffer(imageBuffer);
+          await this.barcodeDecoder.decodeBuffer(activeImageBuffer);
       }
       if (
         (!preDecodedBarcodes || preDecodedBarcodes.length === 0) &&
-        page.originalPath &&
-        !page.originalPath.toLowerCase().endsWith('.pdf')
+        imageBuffer &&
+        activeImageBuffer !== imageBuffer
       ) {
-        try {
-          if (await this.storage.exists(page.originalPath)) {
-            const origBuf = await this.storage.read(page.originalPath);
-            preDecodedBarcodes =
-              await this.barcodeDecoder.decodeBuffer(origBuf);
-          }
-        } catch {
-          // Optional original image fallback
-        }
+        preDecodedBarcodes =
+          await this.barcodeDecoder.decodeBuffer(imageBuffer);
       }
 
       const pageSource: 'OCR' | 'PDF_TEXT_LAYER' =
@@ -962,7 +964,7 @@ export class SafeMatcherService {
         ocrConfidence: routingConfidence,
         pageLegibility: page.legibility,
         pageSource,
-        imageBuffer,
+        imageBuffer: activeImageBuffer,
         decodedBarcodes: preDecodedBarcodes,
         recordsOverride: allRecords,
       });

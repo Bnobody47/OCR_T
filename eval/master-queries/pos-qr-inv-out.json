@@ -1,0 +1,8 @@
+{
+  "expectedRecordCode": "FRM-INV-OUT",
+  "category": "positive",
+  "kind": "printed",
+  "language": "mixed",
+  "languageHints": ["am", "en"],
+  "notes": "Held-out synthetic printed voucher image with offline QR anchor FRM-INV-OUT"
+}

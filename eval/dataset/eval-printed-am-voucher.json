@@ -1,0 +1,17 @@
+{
+  "profile": "generic",
+  "languageHints": [
+    "am"
+  ],
+  "pages": [
+    {
+      "number": 1,
+      "kind": "printed",
+      "languages": [
+        "am"
+      ],
+      "text": "የዕቃ ወጪ ደብዳቤ\nከ ዋና መጋዘን ወደ ቦሌ ሳይት\nሲሚንቶ ኦፒሲ ከረጢት\nብረት እና ብሎኬት"
+    }
+  ],
+  "fields": null
+}

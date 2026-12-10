@@ -2,9 +2,11 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { ConfigService } from '@nestjs/config';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EnvConfig } from '../../config/env.schema.js';
 import {
+  TesseractHandwritingOcrProvider,
   TesseractOcrProvider,
   type TesseractWorkerFactory,
 } from './tesseract-ocr.provider.js';
@@ -106,5 +108,72 @@ describe('TesseractOcrProvider', () => {
         languageHints: ['am'],
       }),
     ).rejects.toThrow('Runtime CDN downloads are disabled');
+  });
+});
+
+describe('TesseractHandwritingOcrProvider (Add-on #2: PSM 7 line mode + amh_hw)', () => {
+  it('checks amh_hw availability and runs PSM.SINGLE_LINE over extracted ink lines', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tessdata-hw-'));
+    try {
+      await fs.writeFile(
+        path.join(tmpDir, 'eng.traineddata.gz'),
+        Buffer.from('x'),
+      );
+      const config = {
+        get: vi.fn((key: keyof EnvConfig) =>
+          key === 'TESSDATA_DIR' ? tmpDir : undefined,
+        ),
+      } as unknown as ConfigService<EnvConfig, true>;
+
+      const factory: TesseractWorkerFactory = vi.fn().mockResolvedValue({
+        setParameters: vi.fn().mockResolvedValue({}),
+        recognize: vi
+          .fn()
+          .mockResolvedValueOnce({
+            jobId: '1',
+            data: { text: 'ሲሚንቶ ኦፒሲ', confidence: 79 },
+          })
+          .mockResolvedValueOnce({
+            jobId: '2',
+            data: { text: '120 bags', confidence: 85 },
+          }),
+        terminate: vi.fn().mockResolvedValue({}),
+      });
+
+      const hwProvider = new TesseractHandwritingOcrProvider(config, factory);
+      expect(await hwProvider.isAvailable()).toBe(false);
+
+      await fs.writeFile(
+        path.join(tmpDir, 'amh_hw.traineddata.gz'),
+        Buffer.from('x'),
+      );
+      expect(await hwProvider.isAvailable()).toBe(true);
+
+      const twoLinePng = await sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400">
+            <rect width="100%" height="100%" fill="#ffffff"/>
+            <text x="60" y="100" font-family="Arial" font-size="36" font-weight="bold" fill="#111111">LINE ONE DATA</text>
+            <text x="60" y="260" font-family="Arial" font-size="36" font-weight="bold" fill="#111111">LINE TWO DATA</text>
+          </svg>`,
+        ),
+      )
+        .png()
+        .toBuffer();
+
+      const res = await hwProvider.transcribe({
+        image: twoLinePng,
+        mimeType: 'image/png',
+        languageHints: ['am', 'en'],
+      });
+
+      expect(factory).toHaveBeenCalledWith(['amh_hw', 'eng'], tmpDir);
+      expect(res.kind).toBe('handwritten');
+      expect(res.text).toBe('ሲሚንቶ ኦፒሲ\n120 bags');
+      expect(res.lines).toHaveLength(2);
+      expect((res.raw as { psm: string }).psm).toBe('7');
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

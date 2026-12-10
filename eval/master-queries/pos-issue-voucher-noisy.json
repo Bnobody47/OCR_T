@@ -1,0 +1,10 @@
+{
+  "expectedRecordCode": "FRM-INV-OUT",
+  "category": "positive",
+  "kind": "printed",
+  "language": "mixed",
+  "languageHints": ["am", "en"],
+  "ocrTextOverride": "Stock Issue Voucher የእቃ ወጪ ደብዳቤ Ref No Date From Warehouse To Site Issue Constructions Material Item Code Qty Unit Approved Signature",
+  "ocrConfidence": 88,
+  "notes": "Held-out positive voucher with Ethiopic homophone የእቃ vs የዕቃ and minor typo Constructions"
+}

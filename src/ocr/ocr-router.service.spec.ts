@@ -494,4 +494,93 @@ describe('OcrRouterService cascade mode', () => {
     expect(routed.flags).toContain('AI_FALLBACK_FAILED');
     expect(routed.flags).toContain('LOW_LEGIBILITY');
   });
+
+  it('skips cascade escalation cleanly when fallback provider reports isAvailable=false', async () => {
+    const tesseract: OcrProvider = {
+      name: 'tesseract',
+      capabilities: {
+        handwriting: false,
+        ethiopic: true,
+        structuredOutput: false,
+        boxes: true,
+      },
+      transcribe: vi.fn().mockResolvedValue({
+        text: 'partial text',
+        kind: 'printed',
+        languages: ['en'],
+        legibility: 'uncertain',
+        raw: { confidence: 40 },
+        latencyMs: 50,
+      }),
+    };
+    const transcribeHtr = vi.fn();
+    const unavailableHtr: OcrProvider = {
+      name: 'local_htr',
+      capabilities: {
+        handwriting: true,
+        ethiopic: true,
+        structuredOutput: false,
+        boxes: true,
+      },
+      isAvailable: async () => false,
+      transcribe: transcribeHtr,
+    };
+
+    const cfg = makeConfig({
+      OCR_ROUTING: 'cascade',
+      CASCADE_PRIMARY_PROVIDER: 'tesseract',
+      CASCADE_FALLBACK_PROVIDER: 'local_htr',
+      CASCADE_MIN_CONFIDENCE: 70,
+    });
+
+    const fakePrimary: OcrProvider = {
+      name: 'fake',
+      capabilities: {
+        handwriting: true,
+        ethiopic: true,
+        structuredOutput: false,
+        boxes: true,
+      },
+      transcribe: vi.fn().mockResolvedValue({
+        text: 'fake',
+        kind: 'printed',
+        languages: ['en'],
+        legibility: 'clear',
+        raw: {},
+        latencyMs: 1,
+      }),
+    };
+
+    const registry = new OcrProviderRegistry(
+      fakePrimary as never,
+      tesseract as never,
+    );
+    registry.register(unavailableHtr);
+
+    const router = new OcrRouterService(
+      registry,
+      new PreprocessingService(cfg),
+      cfg,
+    );
+    const img = await sharp({
+      create: {
+        width: 400,
+        height: 300,
+        channels: 3,
+        background: { r: 220, g: 220, b: 220 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const routed = await router.routePage({
+      originalImageBuffer: img,
+      languageHints: ['en'],
+      pageNumber: 1,
+    });
+
+    expect(transcribeHtr).not.toHaveBeenCalled();
+    expect(routed.providerName).toBe('tesseract');
+    expect(routed.routingDetail.fallbackUnavailable).toBe(true);
+    expect(routed.flags).toContain('LOW_LEGIBILITY');
+  });
 });

@@ -16,6 +16,7 @@ import {
   type Prisma,
 } from '../generated/prisma/client.js';
 import { PdfService } from '../ingestion/pdf.service.js';
+import { MasterService } from '../master/master.service.js';
 import {
   SafeMatcherService,
   type PageMatchResult,
@@ -31,6 +32,7 @@ import {
   OCR_QUEUE,
   type ProcessDocumentJobData,
 } from './documents.constants.js';
+import { parseInventoryLetter } from './inventory-letter.parser.js';
 import { computeReviewState } from './review-policy.js';
 
 function mapPageKind(kind: DocumentKind): PageKind {
@@ -80,6 +82,7 @@ export class DocumentsProcessor
     private readonly ocrRouter: OcrRouterService,
     private readonly config: ConfigService<EnvConfig, true>,
     @Optional() private readonly safeMatcher?: SafeMatcherService,
+    @Optional() private readonly masterService?: MasterService,
   ) {
     super();
   }
@@ -107,6 +110,7 @@ export class DocumentsProcessor
       providerOverride,
       routingOverride,
       profileOverride,
+      notebookClean,
     } = job.data;
 
     const doc = await this.prisma.document.findUnique({
@@ -218,6 +222,7 @@ export class DocumentsProcessor
                 pageNumber,
                 requestedProvider: activeRequestedProvider,
                 routingModeOverride: routingMode,
+                notebookClean,
               });
               await this.storage.save(
                 pageImageKey,
@@ -261,6 +266,7 @@ export class DocumentsProcessor
             pageNumber,
             requestedProvider: activeRequestedProvider,
             routingModeOverride: routingMode,
+            notebookClean,
           });
           const pageImageKey = `pages/${documentId}/page-${pageNumber}.png`;
           await this.storage.save(
@@ -330,7 +336,29 @@ export class DocumentsProcessor
       }
 
       const fullText = pageResults.map((p) => p.text).join('\n\n');
-      const documentFlags = [...new Set(pageResults.flatMap((p) => p.flags))];
+      let structuredFields: Record<string, unknown> | null =
+        activeProfile === 'generic' ? null : {};
+      let profileFlags: string[] = [];
+
+      if (activeProfile === 'inventory_letter') {
+        const allRecords = this.masterService
+          ? await this.masterService.getAllRecords()
+          : [];
+        const catalogItems = allRecords.filter((r) => r.type === 'item');
+        const maxQuantity =
+          this.config.get('MAX_ITEM_QUANTITY', { infer: true }) ?? 1_000_000;
+        const parsed = parseInventoryLetter({
+          fullText,
+          catalogItems,
+          maxQuantity,
+        });
+        profileFlags = parsed.flags;
+        structuredFields = parsed as unknown as Record<string, unknown>;
+      }
+
+      const documentFlags = [
+        ...new Set([...pageResults.flatMap((p) => p.flags), ...profileFlags]),
+      ];
       const reviewState = computeReviewState(
         reviewPolicy,
         activeProfile,
@@ -356,7 +384,7 @@ export class DocumentsProcessor
           ...(p.masterMatch ? { masterMatch: p.masterMatch } : {}),
         })),
         fullText,
-        fields: activeProfile === 'generic' ? null : {},
+        fields: structuredFields,
       } as unknown as Prisma.InputJsonValue;
 
       const providersUsed = [...new Set(pageResults.map((p) => p.provider))];

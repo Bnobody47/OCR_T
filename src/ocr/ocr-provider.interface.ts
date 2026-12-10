@@ -55,6 +55,7 @@ export interface ExtractResult<T = Record<string, unknown>> {
 export interface OcrProvider {
   readonly name: string;
   readonly capabilities: OcrCapabilities;
+  isAvailable?(): Promise<boolean> | boolean;
   transcribe(input: TranscribeInput): Promise<TranscribeResult>;
   extract?<T = Record<string, unknown>>(
     input: ExtractInput,

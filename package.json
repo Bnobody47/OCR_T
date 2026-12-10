@@ -17,6 +17,7 @@
     "lint": "oxlint --type-aware src/ test/",
     "try": "nest build && node dist/cli/try-ocr.js",
     "eval": "nest build && node dist/cli/eval.js",
+    "export-htr": "nest build && node dist/cli/export-htr.js",
     "ui": "nest build && node dist/cli/ui-server.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -25,7 +26,6 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
@@ -40,7 +40,7 @@
     "bullmq": "^6.7.10",
     "ioredis": "^6.1.0",
     "mupdf": "^1.28.6",
-    "openai": "^7.68.0",
+    "onnxruntime-node": "^1.31.1",
     "pg": "^8.23.1",
     "read-excel-file": "^9.3.20",
     "reflect-metadata": "^0.2.2",

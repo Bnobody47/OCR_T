@@ -2,8 +2,9 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createWorker, OEM, type RecognizeResult } from 'tesseract.js';
+import { createWorker, OEM, PSM, type RecognizeResult } from 'tesseract.js';
 import type { EnvConfig } from '../../config/env.schema.js';
+import { extractCleanInkLines } from '../../preprocessing/notebook-cleaner.js';
 import { hasEthiopicScript, hasLatinScript } from '../flags.js';
 import type {
   Legibility,
@@ -31,21 +32,54 @@ export type TesseractWorkerFactory = (
   langPath: string,
 ) => Promise<TesseractLikeWorker>;
 
-function mapLanguageHintsToTess(hints: string[]): string[] {
+function mapLanguageHintsToTess(hints: string[], amModel = 'amh'): string[] {
   const mapped = new Set<string>();
   for (const hint of hints) {
     const lower = hint.toLowerCase();
-    if (lower === 'am' || lower === 'amh') {
-      mapped.add('amh');
+    if (lower === 'am' || lower === 'amh' || lower === amModel.toLowerCase()) {
+      mapped.add(amModel);
     } else if (lower === 'en' || lower === 'eng') {
       mapped.add('eng');
     }
   }
   if (mapped.size === 0) {
-    mapped.add('amh');
+    mapped.add(amModel);
     mapped.add('eng');
   }
   return [...mapped];
+}
+
+async function ensureLocalLangData(
+  langPath: string,
+  tessLangs: string[],
+): Promise<void> {
+  for (const lang of tessLangs) {
+    const gzFile = path.join(langPath, `${lang}.traineddata.gz`);
+    try {
+      await fs.access(gzFile);
+    } catch {
+      throw new Error(
+        `Missing local Tesseract language data file: ${gzFile}. Runtime CDN downloads are disabled.`,
+      );
+    }
+  }
+}
+
+function defaultWorkerFactory(
+  langs: string[],
+  langPath: string,
+): Promise<TesseractLikeWorker> {
+  return createWorker(langs, OEM.LSTM_ONLY, {
+    langPath,
+    gzip: true,
+    cacheMethod: 'none',
+  });
+}
+
+function resolveLangDir(config: ConfigService<EnvConfig, true>): string {
+  return path
+    .resolve(config.get('TESSDATA_DIR', { infer: true }))
+    .replace(/[/\\]+$/, '');
 }
 
 function detectLanguagesFromText(text: string, hints: string[]): string[] {
@@ -96,24 +130,17 @@ export class TesseractOcrProvider implements OcrProvider {
     @Inject(TESSERACT_WORKER_FACTORY)
     workerFactory?: TesseractWorkerFactory,
   ) {
-    this.workerFactory =
-      workerFactory ??
-      (async (langs, langPath) =>
-        createWorker(langs, OEM.LSTM_ONLY, {
-          langPath,
-          gzip: true,
-          cacheMethod: 'none',
-        }));
+    this.workerFactory = workerFactory ?? defaultWorkerFactory;
   }
 
   async transcribe(input: TranscribeInput): Promise<TranscribeResult> {
     const started = Date.now();
-    const langPath = path
-      .resolve(this.config.get('TESSDATA_DIR', { infer: true }))
-      .replace(/[/\\]+$/, '');
-    const tessLangs = mapLanguageHintsToTess(input.languageHints);
+    const langPath = resolveLangDir(this.config);
+    const amModel =
+      this.config.get('TESSERACT_AM_MODEL', { infer: true }) ?? 'amh';
+    const tessLangs = mapLanguageHintsToTess(input.languageHints, amModel);
 
-    await this.ensureLocalLangData(langPath, tessLangs);
+    await ensureLocalLangData(langPath, tessLangs);
 
     const worker = await this.workerFactory(tessLangs, langPath);
     try {
@@ -171,20 +198,116 @@ export class TesseractOcrProvider implements OcrProvider {
       await worker.terminate();
     }
   }
+}
 
-  private async ensureLocalLangData(
-    langPath: string,
-    tessLangs: string[],
-  ): Promise<void> {
-    for (const lang of tessLangs) {
-      const gzFile = path.join(langPath, `${lang}.traineddata.gz`);
-      try {
-        await fs.access(gzFile);
-      } catch {
-        throw new Error(
-          `Missing local Tesseract language data file: ${gzFile}. Runtime CDN downloads are disabled.`,
-        );
+/**
+ * Add-on #2: Offline line-cropped Tesseract Handwriting provider (`tesseract_hw`).
+ * Uses `extractCleanInkLines` to crop ruled/noisy pages into clean single lines and runs
+ * Colab fine-tuned LSTM weights (`amh_hw.traineddata.gz`) with `PSM.SINGLE_LINE` (7).
+ */
+@Injectable()
+export class TesseractHandwritingOcrProvider implements OcrProvider {
+  readonly name = 'tesseract_hw';
+  readonly capabilities: OcrCapabilities = {
+    handwriting: true,
+    ethiopic: true,
+    structuredOutput: false,
+    boxes: true,
+  };
+
+  private readonly workerFactory: TesseractWorkerFactory;
+
+  constructor(
+    private readonly config: ConfigService<EnvConfig, true>,
+    @Optional()
+    @Inject(TESSERACT_WORKER_FACTORY)
+    workerFactory?: TesseractWorkerFactory,
+  ) {
+    this.workerFactory = workerFactory ?? defaultWorkerFactory;
+  }
+
+  async isAvailable(): Promise<boolean> {
+    const langPath = resolveLangDir(this.config);
+    const hwAmModel =
+      this.config.get('TESSERACT_HW_AM_MODEL', { infer: true }) ?? 'amh_hw';
+    try {
+      await fs.access(path.join(langPath, `${hwAmModel}.traineddata.gz`));
+      await fs.access(path.join(langPath, 'eng.traineddata.gz'));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async transcribe(input: TranscribeInput): Promise<TranscribeResult> {
+    const started = Date.now();
+    const langPath = resolveLangDir(this.config);
+    const hwAmModel =
+      this.config.get('TESSERACT_HW_AM_MODEL', { infer: true }) ?? 'amh_hw';
+    const tessLangs = mapLanguageHintsToTess(input.languageHints, hwAmModel);
+
+    await ensureLocalLangData(langPath, tessLangs);
+
+    const extracted = await extractCleanInkLines(input.image);
+    const worker = await this.workerFactory(tessLangs, langPath);
+    try {
+      if (worker.setParameters) {
+        await worker.setParameters({
+          tessedit_pageseg_mode: PSM.SINGLE_LINE,
+          user_defined_dpi: '300',
+          preserve_interword_spaces: '1',
+        });
       }
+
+      const lines: TranscribeLine[] = [];
+      let weightedConfSum = 0;
+      let totalWeight = 0;
+
+      for (const crop of extracted.lines) {
+        const result = await worker.recognize(
+          crop.buffer,
+          {},
+          { text: true, blocks: false },
+        );
+        const lineText = (result.data.text ?? '').replace(/\s+/g, ' ').trim();
+        const conf =
+          typeof result.data.confidence === 'number'
+            ? result.data.confidence
+            : 0;
+        if (!lineText) continue;
+
+        lines.push({
+          text: lineText,
+          box: crop.box,
+          confidence: conf / 100,
+        });
+        const w = Math.max(1, Array.from(lineText).length);
+        weightedConfSum += conf * w;
+        totalWeight += w;
+      }
+
+      const text = lines.map((l) => l.text).join('\n');
+      const confidence =
+        totalWeight > 0 ? Math.round(weightedConfSum / totalWeight) : 0;
+      const latencyMs = Math.max(1, Date.now() - started);
+
+      return {
+        text,
+        kind: 'handwritten',
+        languages: detectLanguagesFromText(text, input.languageHints),
+        legibility: mapConfidenceToLegibility(confidence, text),
+        lines,
+        raw: {
+          provider: this.name,
+          langs: tessLangs,
+          psm: PSM.SINGLE_LINE,
+          confidence,
+          lineCount: extracted.lines.length,
+        },
+        latencyMs,
+      };
+    } finally {
+      await worker.terminate();
     }
   }
 }

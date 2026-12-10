@@ -31,7 +31,11 @@ import { SafeMatcherService } from '../master/safe-matcher.service.js';
 import { OcrProviderRegistry } from '../ocr/ocr-provider.registry.js';
 import { OcrRouterService } from '../ocr/ocr-router.service.js';
 import { FakeOcrProvider } from '../ocr/providers/fake-ocr.provider.js';
-import { TesseractOcrProvider } from '../ocr/providers/tesseract-ocr.provider.js';
+import { LocalHtrOcrProvider } from '../ocr/providers/local-htr-ocr.provider.js';
+import {
+  TesseractHandwritingOcrProvider,
+  TesseractOcrProvider,
+} from '../ocr/providers/tesseract-ocr.provider.js';
 import { PreprocessingService } from '../preprocessing/preprocessing.service.js';
 import { LocalStorageService } from '../storage/local-storage.service.js';
 
@@ -255,9 +259,12 @@ async function main() {
   const targets = JSON.parse(targetsRaw) as EvalTargets;
 
   const preprocessing = new PreprocessingService(config);
+  const localHtr = new LocalHtrOcrProvider(config);
   const registry = new OcrProviderRegistry(
     new FakeOcrProvider(),
     new TesseractOcrProvider(config),
+    new TesseractHandwritingOcrProvider(config),
+    localHtr,
   );
   const router = new OcrRouterService(registry, preprocessing, config);
   const pdfService = new PdfService(config);
@@ -567,6 +574,7 @@ async function main() {
     process.exit(1);
   }
 
+  await localHtr.onModuleDestroy();
   console.log(`Reports written to ${absOutDir}`);
   if (!overallPassed) {
     process.exit(1);

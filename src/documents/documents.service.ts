@@ -113,6 +113,7 @@ export class DocumentsService {
       {
         documentId: document.id,
         routingOverride: body.routing,
+        notebookClean: body.notebookClean,
       },
       {
         jobId: `ocr-${document.id}-initial`,

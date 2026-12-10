@@ -6,4 +6,5 @@ export interface ProcessDocumentJobData {
   providerOverride?: string;
   routingOverride?: 'vlm_only' | 'cascade' | 'compare';
   profileOverride?: string;
+  notebookClean?: boolean;
 }

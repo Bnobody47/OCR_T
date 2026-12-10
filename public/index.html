@@ -594,18 +594,24 @@
           <div id="fileList" class="file-list"></div>
 
           <div class="field">
-            <label>Processing Engine</label>
-            <div class="toggle-row">
-              <div>
-                <div style="font-size: 13px; font-weight: 600">
-                  100% Local Offline Mode (Zero AI)
-                </div>
-                <div style="font-size: 11px; color: var(--muted)">
-                  PDF text layer + local Tesseract (eng + amh)
-                </div>
-              </div>
-              <span class="badge ok">LOCAL</span>
+            <label for="engineSelect">Offline Processing Engine</label>
+            <select id="engineSelect">
+              <option value="tesseract" selected>Tesseract Printed (amh + eng)</option>
+              <option value="cascade">Auto Cascade (Printed → Tesseract, Handwriting → Local HTR)</option>
+              <option value="local_htr">Add-on #1: Local ONNX Bilingual HTR (local_htr)</option>
+              <option value="tesseract_hw">Add-on #2: Tesseract Handwriting PSM 7 (tesseract_hw)</option>
+            </select>
+            <div id="engineStatusHint" style="font-size: 11px; color: var(--muted); margin-top: 4px">
+              100% offline local mode (0 cloud AI calls). Checking installed add-on weights...
             </div>
+          </div>
+
+          <div class="field">
+            <label for="profileSelect">Extraction Profile</label>
+            <select id="profileSelect">
+              <option value="generic" selected>Generic Text + Background Master Match</option>
+              <option value="inventory_letter">Inventory Letter (Structured Items, Units &amp; Dates)</option>
+            </select>
           </div>
 
           <div class="field">
@@ -615,6 +621,13 @@
               <option value="am">Amharic only (am)</option>
               <option value="en">English only (en)</option>
             </select>
+          </div>
+
+          <div class="field" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <input id="notebookCleanInput" type="checkbox" style="width:auto;margin:0;" />
+            <label for="notebookCleanInput" style="margin:0;cursor:pointer;font-size:12px;">
+              Notebook cleanup (erase ruled lines)
+            </label>
           </div>
 
           <button id="submitBtn" class="btn btn-primary" type="button" disabled>
@@ -794,6 +807,7 @@
         </div>
 
         <div id="resultsContainer" style="display: none">
+          <div id="inventoryFieldsBox" class="master-panel" style="display: none; margin-bottom: 16px"></div>
           <div id="pagesGrid" class="pages-grid" style="margin-top: 0"></div>
 
           <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px">
@@ -890,7 +904,12 @@
       const dropzone = document.getElementById('dropzone');
       const fileInput = document.getElementById('fileInput');
       const fileListEl = document.getElementById('fileList');
+      const engineSelectEl = document.getElementById('engineSelect');
+      const engineStatusHintEl = document.getElementById('engineStatusHint');
+      const profileSelectEl = document.getElementById('profileSelect');
       const languageHintsEl = document.getElementById('languageHints');
+      const notebookCleanEl = document.getElementById('notebookCleanInput');
+      const inventoryFieldsBoxEl = document.getElementById('inventoryFieldsBox');
       const submitBtn = document.getElementById('submitBtn');
       const statusBox = document.getElementById('statusBox');
 
@@ -1257,18 +1276,10 @@
           printBtn.style.padding = '3px 7px';
           printBtn.textContent = rec.type === 'letter' || rec.type === 'form' ? 'Form+QR' : 'Label';
           printBtn.title = 'Open offline A4 printable template with QR code';
-          printBtn.addEventListener('click', async () => {
-            try {
-              const res = await apiFetch(`/master/records/${rec.id}/printable-form`);
-              if (!res.ok) throw new Error(`Printable form failed (${res.status})`);
-              const html = await res.text();
-              const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-              const url = URL.createObjectURL(blob);
-              window.open(url, '_blank', 'noopener');
-              setTimeout(() => URL.revokeObjectURL(url), 60000);
-            } catch (err) {
+          printBtn.addEventListener('click', () => {
+            openPrintableFormByRecordId(rec.id).catch((err) => {
               showMasterStatus(err instanceof Error ? err.message : String(err), true);
-            }
+            });
           });
 
           const editBtn = document.createElement('button');
@@ -1952,6 +1963,101 @@
         masterVerifyBodyEl.appendChild(wrap);
       }
 
+      function renderInventoryFieldsPanel(fields) {
+        inventoryFieldsBoxEl.innerHTML = '';
+        if (!fields || typeof fields !== 'object' || !Array.isArray(fields.items)) {
+          inventoryFieldsBoxEl.style.display = 'none';
+          return;
+        }
+        inventoryFieldsBoxEl.style.display = 'block';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.justifyContent = 'space-between';
+        header.style.flexWrap = 'wrap';
+        header.style.gap = '6px';
+        header.style.marginBottom = '8px';
+
+        const title = document.createElement('strong');
+        title.textContent = 'Structured Inventory Letter Extraction';
+        const badgeWrap = document.createElement('div');
+        badgeWrap.style.display = 'flex';
+        badgeWrap.style.flexWrap = 'wrap';
+        badgeWrap.style.gap = '4px';
+        badgeWrap.appendChild(createBadge(`Movement: ${fields.movement || 'UNKNOWN'}`, fields.movement === 'UNKNOWN' ? 'warn' : 'ok'));
+        if (fields.letterDateIso) badgeWrap.appendChild(createBadge(`ISO Date: ${fields.letterDateIso}`, 'ok'));
+        else if (fields.letterDateRaw) badgeWrap.appendChild(createBadge(`Raw Date: ${fields.letterDateRaw}`, 'warn'));
+        if (fields.referenceNo) badgeWrap.appendChild(createBadge(`Ref: ${fields.referenceNo}`));
+        if (fields.hasSignatureOrStamp) badgeWrap.appendChild(createBadge('Signature/Stamp', 'ok'));
+        for (const fl of fields.flags || []) {
+          badgeWrap.appendChild(createBadge(fl, 'warn'));
+        }
+        header.append(title, badgeWrap);
+        inventoryFieldsBoxEl.appendChild(header);
+
+        const metaParts = [];
+        if (fields.sender) metaParts.push(`From: ${fields.sender}`);
+        if (fields.receiver) metaParts.push(`To: ${fields.receiver}`);
+        if (fields.site) metaParts.push(`Site: ${fields.site}`);
+        if (metaParts.length > 0) {
+          const metaLine = document.createElement('div');
+          metaLine.style.fontSize = '12px';
+          metaLine.style.color = 'var(--muted)';
+          metaLine.style.marginBottom = '8px';
+          metaLine.textContent = metaParts.join(' | ');
+          inventoryFieldsBoxEl.appendChild(metaLine);
+        }
+
+        if (fields.items.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.fontSize = '12px';
+          empty.style.color = 'var(--muted)';
+          empty.textContent = 'No structured item rows extracted from text.';
+          inventoryFieldsBoxEl.appendChild(empty);
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.style.width = '100%';
+        table.style.borderCollapse = 'collapse';
+        table.style.fontSize = '12px';
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        for (const h of ['Catalog Match', 'Extracted Name', 'Qty', 'Unit']) {
+          const th = document.createElement('th');
+          th.style.textAlign = 'left';
+          th.style.padding = '4px 6px';
+          th.style.borderBottom = '1px solid var(--border)';
+          th.textContent = h;
+          headTr.appendChild(th);
+        }
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        for (const it of fields.items) {
+          const tr = document.createElement('tr');
+          const matchText = it.matchedItem
+            ? `${it.matchedItem.code} (${it.matchedItem.score}%)`
+            : 'UNMATCHED';
+          for (const val of [
+            matchText,
+            it.rawName || '-',
+            it.quantity !== null ? String(it.quantity) : (it.quantityRaw || '-'),
+            it.unit || (it.unitRaw ? `? (${it.unitRaw})` : '-'),
+          ]) {
+            const td = document.createElement('td');
+            td.style.padding = '4px 6px';
+            td.style.borderBottom = '1px solid var(--border)';
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        inventoryFieldsBoxEl.appendChild(table);
+      }
+
       async function loadDocument(docId) {
         activeDocId = docId;
         clearObjectUrls();
@@ -1981,6 +2087,7 @@
 
         emptyStateEl.style.display = 'none';
         resultsContainer.style.display = 'block';
+        renderInventoryFieldsPanel(latestExt?.json?.fields);
         fullTextArea.value = plainText || (doc.error ? `Error: ${doc.error}` : '');
         copyBtn.disabled = !plainText;
         downloadBtn.disabled = !plainText;
@@ -2237,6 +2344,47 @@
         return null;
       }
 
+      async function openPrintableFormByRecordId(recordId) {
+        const res = await apiFetch(`/master/records/${recordId}/printable-form`);
+        if (!res.ok) throw new Error(`Printable form failed (${res.status})`);
+        const html = await res.text();
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
+      async function refreshEngineStatuses() {
+        try {
+          const res = await fetch('/ui/engines');
+          if (!res.ok) return;
+          const data = await res.json();
+          const map = new Map((data.engines || []).map((e) => [e.name, e]));
+          const htr = map.get('local_htr');
+          const tessHw = map.get('tesseract_hw');
+          const parts = ['Printed Tesseract: ready'];
+          parts.push(
+            htr?.available
+              ? 'ONNX HTR (#1): ready'
+              : 'ONNX HTR (#1): awaiting assets/htr/bilingual_htr.onnx',
+          );
+          parts.push(
+            tessHw?.available
+              ? 'Tesseract-HW (#2): ready'
+              : 'Tesseract-HW (#2): awaiting assets/tessdata/amh_hw.traineddata.gz',
+          );
+          engineStatusHintEl.textContent = parts.join(' | ');
+          const htrOpt = engineSelectEl.querySelector('option[value="local_htr"]');
+          const hwOpt = engineSelectEl.querySelector('option[value="tesseract_hw"]');
+          if (htrOpt) htrOpt.disabled = !htr?.available;
+          if (hwOpt) hwOpt.disabled = !tessHw?.available;
+        } catch {
+          // Keep default hint cleanly if offline check fails
+        }
+      }
+
+      refreshEngineStatuses();
+
       submitBtn.addEventListener('click', async () => {
         if (selectedFiles.length === 0) return;
         submitBtn.disabled = true;
@@ -2244,10 +2392,16 @@
         try {
           const form = new FormData();
           for (const file of selectedFiles) form.append('files', file);
-          form.append('profile', 'generic');
+          form.append('profile', profileSelectEl.value);
           form.append('languageHints', languageHintsEl.value);
-          form.append('routing', 'vlm_only');
-          form.append('provider', 'tesseract');
+          const selectedEngine = engineSelectEl.value;
+          if (selectedEngine === 'cascade') {
+            form.append('routing', 'cascade');
+          } else {
+            form.append('routing', 'vlm_only');
+            form.append('provider', selectedEngine);
+          }
+          form.append('notebookClean', notebookCleanEl.checked ? 'true' : 'false');
 
           showStatus('Uploading and running local OCR...');
           const res = await apiFetch('/documents?wait=true', { method: 'POST', body: form });

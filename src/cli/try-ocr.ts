@@ -11,7 +11,11 @@ import {
   type RoutingMode,
 } from '../ocr/ocr-router.service.js';
 import { FakeOcrProvider } from '../ocr/providers/fake-ocr.provider.js';
-import { TesseractOcrProvider } from '../ocr/providers/tesseract-ocr.provider.js';
+import { LocalHtrOcrProvider } from '../ocr/providers/local-htr-ocr.provider.js';
+import {
+  TesseractHandwritingOcrProvider,
+  TesseractOcrProvider,
+} from '../ocr/providers/tesseract-ocr.provider.js';
 import { PreprocessingService } from '../preprocessing/preprocessing.service.js';
 
 function parseArgs(argv: string[]) {
@@ -84,46 +88,87 @@ async function main() {
   const sig = detectFileSignature(originalBuffer);
 
   const preprocessing = new PreprocessingService(config);
+  const localHtr = new LocalHtrOcrProvider(config);
   const registry = new OcrProviderRegistry(
     new FakeOcrProvider(),
     new TesseractOcrProvider(config),
+    new TesseractHandwritingOcrProvider(config),
+    localHtr,
   );
   const router = new OcrRouterService(registry, preprocessing, config);
+  try {
+    const effectiveRouting: RoutingMode =
+      routing ?? (providerName ? 'vlm_only' : env.OCR_ROUTING);
 
-  const effectiveRouting: RoutingMode =
-    routing ?? (providerName ? 'vlm_only' : env.OCR_ROUTING);
+    if (sig.kind === 'pdf') {
+      const pdfService = new PdfService(config);
+      const pdfPages = await pdfService.extractPages(
+        originalBuffer,
+        env.MAX_PAGES,
+      );
+      const summaries = [];
+      const texts: string[] = [];
 
-  if (sig.kind === 'pdf') {
-    const pdfService = new PdfService(config);
-    const pdfPages = await pdfService.extractPages(
-      originalBuffer,
-      env.MAX_PAGES,
-    );
-    const summaries = [];
-    const texts: string[] = [];
+      for (const pdfPage of pdfPages) {
+        if (pdfPage.source === 'pdf_text_layer' && pdfPage.textLayer) {
+          summaries.push({
+            pageNumber: pdfPage.pageNumber,
+            source: 'pdf_text_layer',
+            languages: pdfPage.languages,
+            flags: [],
+          });
+          texts.push(
+            `--- Page ${pdfPage.pageNumber} (pdf_text_layer) ---\n${pdfPage.textLayer}`,
+          );
+        } else {
+          const routed = await router.routePage({
+            originalImageBuffer: pdfPage.pngBuffer,
+            languageHints: hints,
+            pageNumber: pdfPage.pageNumber,
+            requestedProvider: providerName ?? null,
+            routingModeOverride: effectiveRouting,
+          });
+          summaries.push({
+            pageNumber: pdfPage.pageNumber,
+            source: 'ocr',
+            routing: routed.routingDetail,
+            kind: routed.result.kind,
+            languages: routed.result.languages,
+            legibility: routed.result.legibility,
+            flags: routed.flags,
+            latencyMs: routed.result.latencyMs,
+            usage: routed.result.usage ?? null,
+          });
+          texts.push(
+            `--- Page ${pdfPage.pageNumber} (${routed.providerName}) ---\n${routed.result.text}`,
+          );
+        }
+      }
 
-    for (const pdfPage of pdfPages) {
-      if (pdfPage.source === 'pdf_text_layer' && pdfPage.textLayer) {
-        summaries.push({
-          pageNumber: pdfPage.pageNumber,
-          source: 'pdf_text_layer',
-          languages: pdfPage.languages,
-          flags: [],
-        });
-        texts.push(
-          `--- Page ${pdfPage.pageNumber} (pdf_text_layer) ---\n${pdfPage.textLayer}`,
-        );
-      } else {
-        const routed = await router.routePage({
-          originalImageBuffer: pdfPage.pngBuffer,
-          languageHints: hints,
-          pageNumber: pdfPage.pageNumber,
-          requestedProvider: providerName ?? null,
-          routingModeOverride: effectiveRouting,
-        });
-        summaries.push({
-          pageNumber: pdfPage.pageNumber,
-          source: 'ocr',
+      console.log('=== OCR Result (PDF) ===');
+      console.log(
+        JSON.stringify({ file: resolvedPath, pages: summaries }, null, 2),
+      );
+      console.log('\n=== Transcription ===');
+      console.log(texts.join('\n\n'));
+      return;
+    }
+
+    const routed = await router.routePage({
+      originalImageBuffer: originalBuffer,
+      languageHints: hints,
+      pageNumber: 1,
+      requestedProvider: providerName ?? null,
+      routingModeOverride: effectiveRouting,
+    });
+
+    console.log('=== OCR Result ===');
+    console.log(
+      JSON.stringify(
+        {
+          file: resolvedPath,
+          provider: routed.providerName,
+          preprocessProfile: routed.preprocessProfile,
           routing: routed.routingDetail,
           kind: routed.result.kind,
           languages: routed.result.languages,
@@ -131,51 +176,16 @@ async function main() {
           flags: routed.flags,
           latencyMs: routed.result.latencyMs,
           usage: routed.result.usage ?? null,
-        });
-        texts.push(
-          `--- Page ${pdfPage.pageNumber} (${routed.providerName}) ---\n${routed.result.text}`,
-        );
-      }
-    }
-
-    console.log('=== OCR Result (PDF) ===');
-    console.log(
-      JSON.stringify({ file: resolvedPath, pages: summaries }, null, 2),
+        },
+        null,
+        2,
+      ),
     );
     console.log('\n=== Transcription ===');
-    console.log(texts.join('\n\n'));
-    return;
+    console.log(routed.result.text);
+  } finally {
+    await localHtr.onModuleDestroy();
   }
-
-  const routed = await router.routePage({
-    originalImageBuffer: originalBuffer,
-    languageHints: hints,
-    pageNumber: 1,
-    requestedProvider: providerName ?? null,
-    routingModeOverride: effectiveRouting,
-  });
-
-  console.log('=== OCR Result ===');
-  console.log(
-    JSON.stringify(
-      {
-        file: resolvedPath,
-        provider: routed.providerName,
-        preprocessProfile: routed.preprocessProfile,
-        routing: routed.routingDetail,
-        kind: routed.result.kind,
-        languages: routed.result.languages,
-        legibility: routed.result.legibility,
-        flags: routed.flags,
-        latencyMs: routed.result.latencyMs,
-        usage: routed.result.usage ?? null,
-      },
-      null,
-      2,
-    ),
-  );
-  console.log('\n=== Transcription ===');
-  console.log(routed.result.text);
 }
 
 main().catch((err) => {

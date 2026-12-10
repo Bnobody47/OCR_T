@@ -1,13 +1,22 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { Controller, Get, Header, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator.js';
+import { OcrProviderRegistry } from '../ocr/ocr-provider.registry.js';
 
 @ApiTags('ui')
 @Public()
 @Controller('ui')
 export class UiController {
+  constructor(@Optional() private readonly registry?: OcrProviderRegistry) {}
+
   @Get()
   @Header('Content-Type', 'text/html; charset=utf-8')
   @ApiOkResponse({ description: 'OCR Workbench web UI' })
@@ -28,5 +37,30 @@ export class UiController {
     throw new NotFoundException(
       'Frontend UI asset public/index.html not found',
     );
+  }
+
+  @Get('engines')
+  @ApiOkResponse({
+    description:
+      'List local offline OCR/HTR engines and whether trained Colab weights are installed',
+  })
+  async getEngines() {
+    const names = this.registry?.listNames() ?? ['tesseract', 'fake'];
+    const engines = await Promise.all(
+      names.map(async (name) => {
+        const provider = this.registry?.get(name);
+        const available =
+          provider && typeof provider.isAvailable === 'function'
+            ? await provider.isAvailable()
+            : true;
+        return {
+          name,
+          available,
+          handwriting: provider?.capabilities.handwriting ?? false,
+          ethiopic: provider?.capabilities.ethiopic ?? false,
+        };
+      }),
+    );
+    return { engines };
   }
 }

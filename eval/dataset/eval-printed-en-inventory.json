@@ -1,0 +1,17 @@
+{
+  "profile": "inventory_letter",
+  "languageHints": [
+    "en"
+  ],
+  "pages": [
+    {
+      "number": 1,
+      "kind": "printed",
+      "languages": [
+        "en"
+      ],
+      "text": "Stock Issue Voucher\nRef No: REF-2026-09\nDate: 2026-12-04\nFrom: Main Warehouse\nTo: Bole Site\n120 bags Portland Cement\n45 pcs Rebar 12mm"
+    }
+  ],
+  "fields": null
+}

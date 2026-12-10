@@ -11,6 +11,10 @@ export const uploadDocumentBodySchema = z.object({
   languageHints: z
     .union([z.array(z.string().trim().min(1)), z.string()])
     .optional(),
+  notebookClean: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => v === true || v === 'true' || v === '1'),
 });
 
 export const listDocumentsQuerySchema = z.object({
