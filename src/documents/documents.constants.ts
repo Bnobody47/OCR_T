@@ -7,4 +7,5 @@ export interface ProcessDocumentJobData {
   routingOverride?: 'vlm_only' | 'cascade' | 'compare';
   profileOverride?: string;
   notebookClean?: boolean;
+  maxPages?: number;
 }

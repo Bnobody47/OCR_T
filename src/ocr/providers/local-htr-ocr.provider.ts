@@ -83,6 +83,67 @@ function softmaxMaxAtStep(
   return { bestIdx, bestProb };
 }
 
+function resolveCtcShape(dims: readonly number[]): {
+  timeSteps: number;
+  numClasses: number;
+} {
+  if (dims.length === 2) {
+    return { timeSteps: dims[0], numClasses: dims[1] };
+  }
+  if (dims.length === 3 && dims[0] === 1) {
+    return { timeSteps: dims[1], numClasses: dims[2] };
+  }
+  if (dims.length === 3 && dims[1] === 1) {
+    return { timeSteps: dims[0], numClasses: dims[2] };
+  }
+  throw new Error(
+    `Unsupported CTC logit tensor shape [${dims.join(', ')}]; expected [1, T, C], [T, 1, C], or [T, C].`,
+  );
+}
+
+function logAddExp(a: number, b: number): number {
+  if (a === -Infinity) return b;
+  if (b === -Infinity) return a;
+  return a > b
+    ? a + Math.log1p(Math.exp(b - a))
+    : b + Math.log1p(Math.exp(a - b));
+}
+
+function computeLexiconBonus(
+  candidateText: string,
+  lexicon?: ReadonlySet<string>,
+): number {
+  if (!lexicon || lexicon.size === 0 || !candidateText) return 0;
+  const tokens = candidateText
+    .normalize('NFC')
+    .split(/[\s,;:()[\]{}"'፡።፣፤፥፦/\\-]+/)
+    .filter(Boolean);
+  let bonus = 0;
+  for (const tok of tokens) {
+    const codeLen = Array.from(tok).length;
+    if (codeLen < 2) continue;
+    const hit =
+      lexicon.has(tok) ||
+      (/^[A-Za-z0-9]+$/.test(tok) && lexicon.has(tok.toLowerCase()));
+    if (hit) {
+      bonus += 1.6 + Math.min(1.6, codeLen * 0.25);
+    }
+  }
+  return bonus;
+}
+
+export interface CtcBeamDecodeOptions {
+  beamWidth?: number;
+  topKPerFrame?: number;
+  lexicon?: ReadonlySet<string>;
+}
+
+interface BeamState {
+  pBlank: number;
+  pNonBlank: number;
+  lastChar: string;
+}
+
 /**
  * Decodes CTC logits shaped [1, T, C], [T, 1, C], or [T, C] greedily
  * by collapsing repeated non-blank labels and removing blanks.
@@ -92,22 +153,7 @@ export function ctcGreedyDecode(
   dims: readonly number[],
   vocab: Pick<HtrVocabSpec, 'blankIndex' | 'charset'>,
 ): { text: string; confidence: number } {
-  let timeSteps = 0;
-  let numClasses = 0;
-  if (dims.length === 2) {
-    timeSteps = dims[0];
-    numClasses = dims[1];
-  } else if (dims.length === 3 && dims[0] === 1) {
-    timeSteps = dims[1];
-    numClasses = dims[2];
-  } else if (dims.length === 3 && dims[1] === 1) {
-    timeSteps = dims[0];
-    numClasses = dims[2];
-  } else {
-    throw new Error(
-      `Unsupported CTC logit tensor shape [${dims.join(', ')}]; expected [1, T, C], [T, 1, C], or [T, C].`,
-    );
-  }
+  const { timeSteps, numClasses } = resolveCtcShape(dims);
 
   let prevIdx = vocab.blankIndex;
   let out = '';
@@ -137,6 +183,154 @@ export function ctcGreedyDecode(
   const confidence =
     probCount > 0 ? Math.round((probSum / probCount) * 100) : 0;
   return { text: trimmed, confidence };
+}
+
+/**
+ * Decodes CTC logits via CTC Prefix Beam Search (`beamWidth` paths across top-K frame classes),
+ * rescoring completed beams with an optional deterministic domain lexicon.
+ * Any chosen output must exist inside the neural CTC beam lattice (zero hallucination).
+ */
+export function ctcBeamSearchDecode(
+  logits: ArrayLike<number | bigint>,
+  dims: readonly number[],
+  vocab: Pick<HtrVocabSpec, 'blankIndex' | 'charset'>,
+  options: CtcBeamDecodeOptions = {},
+): { text: string; confidence: number } {
+  const { timeSteps, numClasses } = resolveCtcShape(dims);
+  const beamWidth = Math.max(2, options.beamWidth ?? 16);
+  const topKPerFrame = Math.max(4, options.topKPerFrame ?? 8);
+
+  if (timeSteps === 0 || numClasses === 0) {
+    return { text: '', confidence: 0 };
+  }
+
+  let beam = new Map<string, BeamState>([
+    ['', { pBlank: 0, pNonBlank: -Infinity, lastChar: '' }],
+  ]);
+
+  let nonBlankPeakSum = 0;
+  let nonBlankPeakCount = 0;
+  const logProbs = new Float32Array(numClasses);
+  const stepIndices = Array.from({ length: numClasses }, (_, idx) => idx);
+
+  for (let t = 0; t < timeSteps; t++) {
+    const off = t * numClasses;
+    let maxVal = -Infinity;
+    let bestIdx = 0;
+    for (let c = 0; c < numClasses; c++) {
+      const v = Number(logits[off + c]);
+      if (v > maxVal) {
+        maxVal = v;
+        bestIdx = c;
+      }
+    }
+    let sumExp = 0;
+    for (let c = 0; c < numClasses; c++) {
+      sumExp += Math.exp(Number(logits[off + c]) - maxVal);
+    }
+    const logZ = maxVal + (sumExp > 0 ? Math.log(sumExp) : 0);
+    for (let c = 0; c < numClasses; c++) {
+      logProbs[c] = Number(logits[off + c]) - logZ;
+    }
+
+    if (bestIdx !== vocab.blankIndex) {
+      nonBlankPeakSum += Math.exp(logProbs[bestIdx]);
+      nonBlankPeakCount++;
+    }
+
+    // Select blank plus top-K non-tail classes for this frame
+    stepIndices.sort((a, b) => logProbs[b] - logProbs[a]);
+    const activeClasses: number[] = [];
+    let hasBlank = false;
+    const minKeepLogP = logProbs[stepIndices[0]] - 6.0;
+    for (let k = 0; k < Math.min(topKPerFrame, numClasses); k++) {
+      const cls = stepIndices[k];
+      if (k >= 4 && logProbs[cls] < minKeepLogP) break;
+      activeClasses.push(cls);
+      if (cls === vocab.blankIndex) hasBlank = true;
+    }
+    if (!hasBlank && vocab.blankIndex < numClasses) {
+      activeClasses.push(vocab.blankIndex);
+    }
+
+    const nextBeam = new Map<string, BeamState>();
+    const ensureState = (prefix: string, lastChar: string): BeamState => {
+      let s = nextBeam.get(prefix);
+      if (!s) {
+        s = { pBlank: -Infinity, pNonBlank: -Infinity, lastChar };
+        nextBeam.set(prefix, s);
+      }
+      return s;
+    };
+
+    for (const [prefix, state] of beam.entries()) {
+      const totalPrefixP = logAddExp(state.pBlank, state.pNonBlank);
+
+      for (const cls of activeClasses) {
+        const lp = logProbs[cls];
+        if (cls === vocab.blankIndex) {
+          const target = ensureState(prefix, state.lastChar);
+          target.pBlank = logAddExp(target.pBlank, totalPrefixP + lp);
+          continue;
+        }
+
+        const tok = vocab.charset[cls];
+        if (tok === undefined || tok === '<blank>') continue;
+
+        if (tok === state.lastChar) {
+          // Staying on the same character collapses repeated frames
+          const sameState = ensureState(prefix, state.lastChar);
+          sameState.pNonBlank = logAddExp(
+            sameState.pNonBlank,
+            state.pNonBlank + lp,
+          );
+
+          // Transitioning through a previous blank emits a duplicate character
+          if (state.pBlank > -Infinity) {
+            const extPrefix = prefix + tok;
+            const extState = ensureState(extPrefix, tok);
+            extState.pNonBlank = logAddExp(
+              extState.pNonBlank,
+              state.pBlank + lp,
+            );
+          }
+        } else {
+          const extPrefix = prefix + tok;
+          const extState = ensureState(extPrefix, tok);
+          extState.pNonBlank = logAddExp(extState.pNonBlank, totalPrefixP + lp);
+        }
+      }
+    }
+
+    const ranked = Array.from(nextBeam.entries()).sort(([, a], [, b]) => {
+      const sa = logAddExp(a.pBlank, a.pNonBlank);
+      const sb = logAddExp(b.pBlank, b.pNonBlank);
+      return sb - sa;
+    });
+    beam = new Map(ranked.slice(0, beamWidth));
+  }
+
+  let bestText = '';
+  let bestCombinedScore = -Infinity;
+  for (const [rawPrefix, state] of beam.entries()) {
+    const clean = rawPrefix.replace(/\s+/g, ' ').trim();
+    const rawScore = logAddExp(state.pBlank, state.pNonBlank);
+    const combined = rawScore + computeLexiconBonus(clean, options.lexicon);
+    if (combined > bestCombinedScore) {
+      bestCombinedScore = combined;
+      bestText = clean;
+    }
+  }
+
+  const greedy = ctcGreedyDecode(logits, dims, vocab);
+  if (!bestText && greedy.text) {
+    return greedy;
+  }
+  const confidence =
+    nonBlankPeakCount > 0
+      ? Math.round((nonBlankPeakSum / nonBlankPeakCount) * 100)
+      : greedy.confidence;
+  return { text: bestText, confidence };
 }
 
 /**
@@ -227,6 +421,7 @@ export class LocalHtrOcrProvider implements OcrProvider, OnModuleDestroy {
   };
 
   private readonly sessionFactory: HtrSessionFactory;
+  private cachedLexicon: Set<string> | null = null;
   private cached: {
     modelPath: string;
     vocabPath: string;
@@ -320,10 +515,73 @@ export class LocalHtrOcrProvider implements OcrProvider, OnModuleDestroy {
     }
   }
 
+  private async getDomainLexicon(): Promise<ReadonlySet<string>> {
+    if (this.cachedLexicon) return this.cachedLexicon;
+
+    const words = new Set<string>();
+    const addTokensFromText = (rawText: string) => {
+      for (const tok of rawText
+        .normalize('NFC')
+        .split(/[\s,;:"'()[\]{}|/\\፡።፣፤፥፦]+/)) {
+        const clean = tok.trim();
+        if (Array.from(clean).length < 2) continue;
+        words.add(clean);
+        if (/^[A-Za-z0-9]+$/.test(clean)) {
+          words.add(clean.toLowerCase());
+        }
+      }
+    };
+
+    try {
+      const libRaw = await fs.readFile(
+        path.resolve('./storage/master/library.json'),
+        'utf8',
+      );
+      const parsed = JSON.parse(libRaw) as {
+        records?: Array<{
+          canonicalName?: string;
+          amharicName?: string;
+          englishName?: string;
+          aliases?: string[];
+          keywords?: string[];
+          phrases?: string[];
+        }>;
+      };
+      for (const rec of parsed.records ?? []) {
+        addTokensFromText(rec.canonicalName ?? '');
+        addTokensFromText(rec.amharicName ?? '');
+        addTokensFromText(rec.englishName ?? '');
+        for (const a of rec.aliases ?? []) addTokensFromText(a);
+        for (const k of rec.keywords ?? []) addTokensFromText(k);
+        for (const p of rec.phrases ?? []) addTokensFromText(p);
+      }
+    } catch {
+      // Optional storage library may not exist yet
+    }
+
+    try {
+      const masterDir = path.resolve('./assets/master');
+      const files = await fs.readdir(masterDir);
+      for (const f of files) {
+        if (!f.endsWith('.csv') && !f.endsWith('.txt')) continue;
+        const content = await fs.readFile(path.join(masterDir, f), 'utf8');
+        addTokensFromText(content);
+      }
+    } catch {
+      // Optional master CSV folder
+    }
+
+    this.cachedLexicon = words;
+    return words;
+  }
+
   async transcribe(input: TranscribeInput): Promise<TranscribeResult> {
     const started = Date.now();
-    const { session, vocab } = await this.getLoadedModel();
-    const extracted = await extractCleanInkLines(input.image);
+    const [{ session, vocab }, lexicon, extracted] = await Promise.all([
+      this.getLoadedModel(),
+      this.getDomainLexicon(),
+      extractCleanInkLines(input.image),
+    ]);
 
     const inputName = session.inputNames[0];
     const outputName = session.outputNames[0];
@@ -354,10 +612,11 @@ export class LocalHtrOcrProvider implements OcrProvider, OnModuleDestroy {
         );
       }
 
-      const decoded = ctcGreedyDecode(
+      const decoded = ctcBeamSearchDecode(
         rawData as ArrayLike<number | bigint>,
         outTensor.dims,
         vocab,
+        { lexicon },
       );
       if (!decoded.text) continue;
 

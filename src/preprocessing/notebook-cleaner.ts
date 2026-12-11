@@ -308,6 +308,28 @@ function suppressHorizontalRulings(
           }
         }
       }
+
+      // Bridge tiny 1..3px horizontal breaks inside glyph bases flanked closely on both sides
+      // by surviving vertical stroke columns (prevents broken loops without restoring ruled lines)
+      const bandColSurvives = (cx: number): boolean => {
+        if (cx < 0 || cx >= w) return false;
+        for (let ry = eraseTop; ry <= eraseBot; ry++) {
+          if (lineCleared[ry * w + cx] < 175) return true;
+        }
+        return false;
+      };
+
+      for (let x = sx0 + 1; x < sx1 - 1; x++) {
+        if (bandColSurvives(x)) continue;
+        const leftHit = bandColSurvives(x - 1) || bandColSurvives(x - 2);
+        const rightHit = bandColSurvives(x + 1) || bandColSurvives(x + 2);
+        if (!leftHit || !rightHit) continue;
+        for (let ry = eraseTop; ry <= eraseBot; ry++) {
+          if (cleaned[ry * w + x] < 205) {
+            lineCleared[ry * w + x] = cleaned[ry * w + x];
+          }
+        }
+      }
     }
   }
 

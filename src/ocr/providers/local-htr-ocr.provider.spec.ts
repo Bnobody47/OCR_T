@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EnvConfig } from '../../config/env.schema.js';
 import {
+  ctcBeamSearchDecode,
   ctcGreedyDecode,
   LocalHtrOcrProvider,
   prepareLineTensor,
@@ -40,6 +41,39 @@ describe('LocalHtrOcrProvider (Add-on #1: Pure-Node ONNX Bilingual HTR)', () => 
     const res = ctcGreedyDecode(logits, [1, steps.length, numClasses], vocab);
     expect(res.text).toBe('ሲሚንቶ 55');
     expect(res.confidence).toBeGreaterThan(95);
+  });
+
+  it('uses CTC prefix beam search + lexicon rescoring to prefer valid inventory words among close frame paths', () => {
+    const vocab: Pick<HtrVocabSpec, 'blankIndex' | 'charset'> = {
+      blankIndex: 0,
+      // blank=0, በ=1, ብ=2, ሎ=3, ' '=4, ኬ=5, ት=6
+      charset: ['<blank>', 'በ', 'ብ', 'ሎ', ' ', 'ኬ', 'ት'],
+    };
+    const T = 5;
+    const C = vocab.charset.length;
+    const logits = new Float32Array(T * C).fill(-5);
+    // Frame 0: 'በ' slightly higher (3.2) than 'ብ' (2.6)
+    logits[1] = 3.2;
+    logits[2] = 2.6;
+    // Frame 1: 'ሎ'
+    logits[1 * C + 3] = 5.0;
+    // Frame 2: space slightly higher (2.5) than blank (2.3)
+    logits[2 * C + 4] = 2.5;
+    logits[2 * C + 0] = 2.3;
+    // Frame 3: 'ኬ'
+    logits[3 * C + 5] = 5.0;
+    // Frame 4: 'ት'
+    logits[4 * C + 6] = 5.0;
+
+    // Without lexicon -> top-1 path matches "በሎ ኬት"
+    const withoutLex = ctcBeamSearchDecode(logits, [1, T, C], vocab);
+    expect(withoutLex.text).toBe('በሎ ኬት');
+
+    // With inventory lexicon containing "ብሎኬት" -> picks real word from beam lattice
+    const withLex = ctcBeamSearchDecode(logits, [1, T, C], vocab, {
+      lexicon: new Set(['ብሎኬት', 'ሲሚንቶ']),
+    });
+    expect(withLex.text).toBe('ብሎኬት');
   });
 
   it('prepares padded float32 [1, 1, 64, paddedW] line tensors normalized with white background', async () => {

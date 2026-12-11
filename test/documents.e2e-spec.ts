@@ -401,4 +401,41 @@ describe('M2 Documents Upload -> Worker -> Retrieval (e2e)', () => {
     expect(textRes.text).toContain('Warehouse Inventory Letter Ref 2026-09');
     expect(textRes.text).toContain('Page 2:');
   });
+
+  it('supports adjustable maxPages up to 200 (accepts >20 files when maxPages=25 and enforces lower maxPages=1)', async () => {
+    const tinyPng = await sharp({
+      create: {
+        width: 80,
+        height: 40,
+        channels: 3,
+        background: { r: 255, g: 255, b: 255 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    await request(app.getHttpServer())
+      .post('/documents')
+      .set('x-api-key', 'test-api-key')
+      .field('maxPages', '1')
+      .attach('files', tinyPng, 'p1.png')
+      .attach('files', tinyPng, 'p2.png')
+      .expect(400);
+
+    let req = request(app.getHttpServer())
+      .post('/documents?wait=true')
+      .set('x-api-key', 'test-api-key')
+      .field('maxPages', '25');
+    for (let i = 1; i <= 25; i++) {
+      req = req.attach('files', tinyPng, `page-${i}.png`);
+    }
+    const res = await req.expect(202);
+    expect(res.body.status).toBe('DONE');
+
+    const detail = await request(app.getHttpServer())
+      .get(`/documents/${res.body.id}`)
+      .set('x-api-key', 'test-api-key')
+      .expect(200);
+    expect(detail.body.pages).toHaveLength(25);
+  });
 });

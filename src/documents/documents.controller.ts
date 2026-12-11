@@ -56,6 +56,7 @@ export class DocumentsController {
         provider: { type: 'string' },
         routing: { type: 'string', enum: ['vlm_only', 'cascade', 'compare'] },
         languageHints: { type: 'string', example: 'am,en' },
+        maxPages: { type: 'integer', minimum: 1, maximum: 200, default: 200 },
       },
     },
   })
@@ -63,12 +64,12 @@ export class DocumentsController {
   @UseInterceptors(
     FileFieldsInterceptor(
       [
-        { name: 'file', maxCount: 20 },
-        { name: 'files', maxCount: 20 },
+        { name: 'file', maxCount: 200 },
+        { name: 'files', maxCount: 200 },
       ],
       {
         storage: memoryStorage(),
-        limits: { fileSize: 25 * 1024 * 1024, files: 20 },
+        limits: { fileSize: 25 * 1024 * 1024, files: 200 },
       },
     ),
   )

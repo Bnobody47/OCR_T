@@ -15,6 +15,7 @@ export const uploadDocumentBodySchema = z.object({
     .union([z.boolean(), z.string()])
     .optional()
     .transform((v) => v === true || v === 'true' || v === '1'),
+  maxPages: z.coerce.number().int().min(1).max(200).optional(),
 });
 
 export const listDocumentsQuerySchema = z.object({

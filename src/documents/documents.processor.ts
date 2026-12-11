@@ -99,7 +99,12 @@ export class DocumentsProcessor
   }
 
   async process(job: Job<ProcessDocumentJobData>): Promise<void> {
-    const timeoutMs = this.config.get('JOB_TIMEOUT_MS', { infer: true });
+    const baseTimeoutMs = this.config.get('JOB_TIMEOUT_MS', { infer: true });
+    const requestedPages = job.data.maxPages ?? 20;
+    const timeoutMs =
+      requestedPages > 20
+        ? Math.max(baseTimeoutMs, requestedPages * 5000)
+        : baseTimeoutMs;
     await withTimeout(this.runJob(job), timeoutMs);
   }
 
@@ -111,6 +116,7 @@ export class DocumentsProcessor
       routingOverride,
       profileOverride,
       notebookClean,
+      maxPages: jobMaxPages,
     } = job.data;
 
     const doc = await this.prisma.document.findUnique({
@@ -131,7 +137,8 @@ export class DocumentsProcessor
     const activeRequestedProvider =
       providerOverride ?? doc.requestedProvider ?? null;
     const activeProfile = profileOverride ?? doc.profile;
-    const maxPages = this.config.get('MAX_PAGES', { infer: true });
+    const envMaxPages = this.config.get('MAX_PAGES', { infer: true });
+    const maxPages = Math.min(200, Math.max(1, jobMaxPages ?? envMaxPages));
     const routingMode =
       routingOverride ?? this.config.get('OCR_ROUTING', { infer: true });
     const reviewPolicy = this.config.get('REVIEW_POLICY', { infer: true });

@@ -7,15 +7,20 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator.js';
+import type { EnvConfig } from '../config/env.schema.js';
 import { OcrProviderRegistry } from '../ocr/ocr-provider.registry.js';
 
 @ApiTags('ui')
 @Public()
 @Controller('ui')
 export class UiController {
-  constructor(@Optional() private readonly registry?: OcrProviderRegistry) {}
+  constructor(
+    @Optional() private readonly registry?: OcrProviderRegistry,
+    @Optional() private readonly config?: ConfigService<EnvConfig, true>,
+  ) {}
 
   @Get()
   @Header('Content-Type', 'text/html; charset=utf-8')
@@ -61,6 +66,12 @@ export class UiController {
         };
       }),
     );
-    return { engines };
+    const defaultMaxPages =
+      this.config?.get('MAX_PAGES', { infer: true }) ?? 200;
+    return {
+      engines,
+      maxPagesLimit: 200,
+      defaultMaxPages,
+    };
   }
 }

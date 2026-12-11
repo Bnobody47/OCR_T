@@ -582,7 +582,7 @@
           <h2>1. Upload Image or PDF</h2>
           <div id="dropzone" class="dropzone" tabindex="0">
             <strong>Click to choose file(s)</strong> or drag &amp; drop here
-            <p>JPEG, PNG, WebP (multiple pages) or PDF (max 20 MB)</p>
+            <p>JPEG, PNG, WebP (up to 200 files) or PDF (max 20 MB per file)</p>
             <input
               id="fileInput"
               type="file"
@@ -621,6 +621,33 @@
               <option value="am">Amharic only (am)</option>
               <option value="en">English only (en)</option>
             </select>
+          </div>
+
+          <div class="field">
+            <label for="maxPagesInput">Page Limit per Upload (1 – 200)</label>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <input
+                id="maxPagesRange"
+                type="range"
+                min="1"
+                max="200"
+                step="1"
+                value="200"
+                style="flex: 1; padding: 0; accent-color: var(--accent)"
+              />
+              <input
+                id="maxPagesInput"
+                type="number"
+                min="1"
+                max="200"
+                step="1"
+                value="200"
+                style="width: 78px; text-align: center"
+              />
+            </div>
+            <div id="maxPagesHint" style="font-size: 11px; color: var(--muted); margin-top: 4px">
+              Adjust maximum allowed pages per image batch or PDF (up to 200).
+            </div>
           </div>
 
           <div class="field" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
@@ -908,6 +935,9 @@
       const engineStatusHintEl = document.getElementById('engineStatusHint');
       const profileSelectEl = document.getElementById('profileSelect');
       const languageHintsEl = document.getElementById('languageHints');
+      const maxPagesRangeEl = document.getElementById('maxPagesRange');
+      const maxPagesInputEl = document.getElementById('maxPagesInput');
+      const maxPagesHintEl = document.getElementById('maxPagesHint');
       const notebookCleanEl = document.getElementById('notebookCleanInput');
       const inventoryFieldsBoxEl = document.getElementById('inventoryFieldsBox');
       const submitBtn = document.getElementById('submitBtn');
@@ -1096,10 +1126,52 @@
         }
       });
 
+      function getMaxPagesValue() {
+        const parsed = Number.parseInt(maxPagesInputEl.value, 10);
+        if (!Number.isFinite(parsed)) return 200;
+        return Math.min(200, Math.max(1, parsed));
+      }
+
+      function syncMaxPages(val) {
+        const clamped = Math.min(200, Math.max(1, Number.parseInt(val, 10) || 200));
+        maxPagesInputEl.value = String(clamped);
+        maxPagesRangeEl.value = String(clamped);
+        try {
+          localStorage.setItem('ocr_t_max_pages', String(clamped));
+        } catch {
+          // ignore storage unavailability
+        }
+        maxPagesHintEl.textContent = `Current upload limit: ${clamped} page(s) (adjustable 1–200).`;
+        renderFileList();
+      }
+
+      try {
+        const savedLimit = localStorage.getItem('ocr_t_max_pages');
+        if (savedLimit) syncMaxPages(savedLimit);
+      } catch {
+        // ignore
+      }
+
+      maxPagesRangeEl.addEventListener('input', () => syncMaxPages(maxPagesRangeEl.value));
+      maxPagesInputEl.addEventListener('change', () => syncMaxPages(maxPagesInputEl.value));
+
       function renderFileList() {
         fileListEl.innerHTML = '';
         submitBtn.disabled = selectedFiles.length === 0;
-        for (const file of selectedFiles) {
+        if (selectedFiles.length > 0) {
+          const limit = getMaxPagesValue();
+          const summaryRow = document.createElement('div');
+          summaryRow.className = 'file-item';
+          summaryRow.style.fontWeight = '600';
+          summaryRow.style.color = selectedFiles.length > limit ? 'var(--err)' : 'var(--accent)';
+          summaryRow.textContent =
+            selectedFiles.length > limit
+              ? `${selectedFiles.length} file(s) selected — exceeds current limit (${limit}). Increase limit or select fewer files.`
+              : `${selectedFiles.length} file(s) queued • Page limit: ${limit}`;
+          fileListEl.appendChild(summaryRow);
+        }
+        const previewFiles = selectedFiles.slice(0, 25);
+        for (const file of previewFiles) {
           const row = document.createElement('div');
           row.className = 'file-item';
           const nameSpan = document.createElement('span');
@@ -1109,6 +1181,13 @@
           sizeSpan.textContent = `${(file.size / 1024).toFixed(1)} KB`;
           row.append(nameSpan, sizeSpan);
           fileListEl.appendChild(row);
+        }
+        if (selectedFiles.length > 25) {
+          const more = document.createElement('div');
+          more.className = 'file-item';
+          more.style.color = 'var(--muted)';
+          more.textContent = `... and ${selectedFiles.length - 25} more file(s)`;
+          fileListEl.appendChild(more);
         }
       }
 
@@ -1137,17 +1216,38 @@
         setFiles(e.dataTransfer.files);
       });
 
-      async function loadImageUrl(url, imgEl) {
-        try {
-          const res = await apiFetch(url);
-          if (!res.ok) return;
-          const blob = await res.blob();
-          const objUrl = URL.createObjectURL(blob);
-          activeObjectUrls.push(objUrl);
-          imgEl.src = objUrl;
-        } catch {
-          imgEl.alt = 'Preview unavailable';
+      let imgFetchActive = 0;
+      const imgFetchQueue = [];
+
+      function pumpImageQueue() {
+        while (imgFetchActive < 4 && imgFetchQueue.length > 0) {
+          const task = imgFetchQueue.shift();
+          imgFetchActive++;
+          task().finally(() => {
+            imgFetchActive--;
+            pumpImageQueue();
+          });
         }
+      }
+
+      async function loadImageUrl(url, imgEl) {
+        return new Promise((resolve) => {
+          imgFetchQueue.push(async () => {
+            try {
+              const res = await apiFetch(url);
+              if (!res.ok) return;
+              const blob = await res.blob();
+              const objUrl = URL.createObjectURL(blob);
+              activeObjectUrls.push(objUrl);
+              imgEl.src = objUrl;
+            } catch {
+              imgEl.alt = 'Preview unavailable';
+            } finally {
+              resolve();
+            }
+          });
+          pumpImageQueue();
+        });
       }
 
       async function loadRecent() {
@@ -2142,6 +2242,7 @@
           imgWrap.className = 'page-img-wrap';
           const img = document.createElement('img');
           img.alt = `Page ${page.number}`;
+          img.loading = 'lazy';
           imgWrap.appendChild(img);
           void loadImageUrl(`/documents/${doc.id}/pages/${page.number}/image`, img);
 
@@ -2332,7 +2433,7 @@
       }
 
       async function pollUntilDone(docId) {
-        const deadline = Date.now() + 120000;
+        const deadline = Date.now() + 600000;
         while (Date.now() < deadline) {
           const res = await apiFetch(`/documents/${docId}`);
           if (!res.ok) break;
@@ -2394,6 +2495,7 @@
           for (const file of selectedFiles) form.append('files', file);
           form.append('profile', profileSelectEl.value);
           form.append('languageHints', languageHintsEl.value);
+          form.append('maxPages', String(getMaxPagesValue()));
           const selectedEngine = engineSelectEl.value;
           if (selectedEngine === 'cascade') {
             form.append('routing', 'cascade');

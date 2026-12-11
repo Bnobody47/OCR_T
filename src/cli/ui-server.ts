@@ -119,6 +119,9 @@ async function bootstrap() {
   if (!process.env.OCR_ROUTING) {
     process.env.OCR_ROUTING = 'vlm_only';
   }
+  if (!process.env.MAX_PAGES) {
+    process.env.MAX_PAGES = '200';
+  }
 
   const app = await NestFactory.create(LocalWorkbenchModule);
   processorRef = app.get(DocumentsProcessor);

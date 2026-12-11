@@ -50,7 +50,8 @@ export class DocumentsService {
 
     const maxBytes =
       this.config.get('MAX_FILE_SIZE_MB', { infer: true }) * 1024 * 1024;
-    const maxPages = this.config.get('MAX_PAGES', { infer: true });
+    const maxPages =
+      body.maxPages ?? this.config.get('MAX_PAGES', { infer: true });
 
     if (body.provider) {
       this.providerRegistry.get(body.provider);
@@ -114,6 +115,7 @@ export class DocumentsService {
         documentId: document.id,
         routingOverride: body.routing,
         notebookClean: body.notebookClean,
+        maxPages,
       },
       {
         jobId: `ocr-${document.id}-initial`,
